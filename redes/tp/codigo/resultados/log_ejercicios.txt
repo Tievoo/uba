@@ -1,0 +1,21 @@
+2.1 dumb
+2.2a stop and wait original (sin número de secuencia)
+2.2c stop and wait con número de secuencia
+2.3c sliding window
+2.1_dumb_loss1%                  identico=False bytes=329394 chunks_mal=1111 t=0.0151 retx=None colgado=False
+2.1_dumb_loss1%                  identico=False bytes=330162 chunks_mal=1022 t=0.0153 retx=None colgado=False
+2.1_dumb_loss1%                  identico=False bytes=330162 chunks_mal= 955 t=0.0156 retx=None colgado=False
+2.1d_dumb_sin_perdidas           identico=True  bytes=332978 chunks_mal=   0 t=0.016 retx=None colgado=False
+2.1d_dumb_reordenamiento         identico=False bytes=330674 chunks_mal=1125 t=0.0172 retx=None colgado=False
+2.2a_saw_original_loss1%         identico=False bytes=337586 chunks_mal=1148 t=16.9307 retx=33 colgado=False
+2.2a_saw_original_loss1%         identico=False bytes=335794 chunks_mal= 855 t=13.3772 retx=26 colgado=False
+2.2a_saw_original_loss1%         identico=False bytes=336050 chunks_mal=1075 t=13.9458 retx=27 colgado=False
+2.2a_saw_original_sin_perdidas   identico=True  bytes=332978 chunks_mal=   0 t=0.097 retx=0 colgado=False
+2.2c_saw_modificado_loss1%       identico=True  bytes=332978 chunks_mal=   0 t=17.0174 retx=33 colgado=False
+2.2c_saw_modificado_loss1%       identico=True  bytes=332978 chunks_mal=   0 t=13.4113 retx=26 colgado=False
+2.2c_saw_modificado_loss1%       identico=True  bytes=332978 chunks_mal=   0 t=13.9096 retx=27 colgado=False
+2.2c_saw_modificado_loss10%      identico=True  bytes=332978 chunks_mal=   0 t=159.89 retx=313 colgado=False
+2.3c_sw_loss1%                   identico=True  bytes=332978 chunks_mal=   0 t=6.659 retx=208 colgado=False
+2.3c_sw_loss1%                   identico=True  bytes=332978 chunks_mal=   0 t=9.2029 retx=288 colgado=False
+2.3c_sw_loss1%                   identico=True  bytes=332978 chunks_mal=   0 t=7.7119 retx=240 colgado=False
+2.3c_sw_loss10%                  identico=True  bytes=332978 chunks_mal=   0 t=78.1093 retx=2436 colgado=False

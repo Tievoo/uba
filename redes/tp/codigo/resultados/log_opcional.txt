@@ -1,0 +1,13 @@
+{'chunk_size': 64, 'frames': 5203, 'loss': 0.0011531808571977706, 'multiplo_de_4': True, 'filas_por_chunk': 0.06037735849056604, 'bytes_recibido': 332530, 'chunks_distintos': 4108, 'servidor_colgado': False}
+{'chunk_size': 256, 'frames': 1301, 'loss': 0.004611837048424289, 'multiplo_de_4': True, 'filas_por_chunk': 0.24150943396226415, 'bytes_recibido': 329394, 'chunks_distintos': 1083, 'servidor_colgado': False}
+{'chunk_size': 255, 'frames': 1306, 'loss': 0.004594180704441042, 'multiplo_de_4': False, 'filas_por_chunk': 0.24056603773584906, 'bytes_recibido': 329408, 'chunks_distintos': 1132, 'servidor_colgado': False}
+{'chunk_size': 1060, 'frames': 315, 'loss': 0.01904761904761905, 'multiplo_de_4': True, 'filas_por_chunk': 1.0, 'bytes_recibido': 327678, 'chunks_distintos': 206, 'servidor_colgado': False}
+{'chunk_size': 1061, 'frames': 314, 'loss': 0.01910828025477707, 'multiplo_de_4': False, 'filas_por_chunk': 1.0009433962264151, 'bytes_recibido': 327673, 'chunks_distintos': 208, 'servidor_colgado': False}
+{'chunk_size': 4240, 'frames': 79, 'loss': 0.0759493670886076, 'multiplo_de_4': True, 'filas_por_chunk': 4.0, 'bytes_recibido': 265138, 'chunks_distintos': 76, 'servidor_colgado': False}
+{'formato': 'png', 'seed': 3, 'frames': 112, 'bytes_original': 28550, 'bytes_recibido': 28294, 'chunks_distintos': 106, 'identico': False, 'servidor_colgado': False}
+{'formato': 'png', 'seed': 11, 'frames': 112, 'bytes_original': 28550, 'bytes_recibido': 28038, 'chunks_distintos': 91, 'identico': False, 'servidor_colgado': False}
+{'formato': 'jpg', 'seed': 3, 'frames': 65, 'bytes_original': 16625, 'bytes_recibido': 16369, 'chunks_distintos': 59, 'identico': False, 'servidor_colgado': False}
+{'formato': 'jpg', 'seed': 11, 'frames': 65, 'bytes_original': 16625, 'bytes_recibido': 16113, 'chunks_distintos': 44, 'identico': False, 'servidor_colgado': False}
+{'formato': 'gif', 'seed': 3, 'frames': 61, 'bytes_original': 15513, 'bytes_recibido': 15257, 'chunks_distintos': 55, 'identico': False, 'servidor_colgado': False}
+{'formato': 'gif', 'seed': 11, 'frames': 61, 'bytes_original': 15513, 'bytes_recibido': 15001, 'chunks_distintos': 40, 'identico': False, 'servidor_colgado': False}
+listo

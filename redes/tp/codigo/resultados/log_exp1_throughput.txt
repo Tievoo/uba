@@ -1,0 +1,164 @@
+S&W rep0                     t=30.2334  goodput=88 kbit/s  retx=0  ok=True
+SW W=1 rep0                  t=30.1893  goodput=88 kbit/s  retx=0  ok=True
+SW W=2 rep0                  t=15.1104  goodput=176 kbit/s  retx=0  ok=True
+SW W=4 rep0                  t=7.5657  goodput=352 kbit/s  retx=0  ok=True
+SW W=8 rep0                  t=3.7939  goodput=702 kbit/s  retx=0  ok=True
+SW W=12 rep0                 t=2.5341  goodput=1051 kbit/s  retx=0  ok=True
+SW W=16 rep0                 t=1.9052  goodput=1398 kbit/s  retx=0  ok=True
+SW W=20 rep0                 t=1.5443  goodput=1725 kbit/s  retx=0  ok=True
+SW W=24 rep0                 t=1.3904  goodput=1916 kbit/s  retx=0  ok=True
+SW W=32 rep0                 t=1.3899  goodput=1917 kbit/s  retx=0  ok=True
+SW W=48 rep0                 t=1.3909  goodput=1915 kbit/s  retx=0  ok=True
+SW W=64 rep0                 t=1.3912  goodput=1915 kbit/s  retx=0  ok=True
+S&W rep1                     t=30.1822  goodput=88 kbit/s  retx=0  ok=True
+SW W=1 rep1                  t=30.1748  goodput=88 kbit/s  retx=0  ok=True
+SW W=2 rep1                  t=15.0947  goodput=176 kbit/s  retx=0  ok=True
+SW W=4 rep1                  t=7.5701  goodput=352 kbit/s  retx=0  ok=True
+SW W=8 rep1                  t=3.8062  goodput=700 kbit/s  retx=0  ok=True
+SW W=12 rep1                 t=2.5514  goodput=1044 kbit/s  retx=0  ok=True
+SW W=16 rep1                 t=1.9152  goodput=1391 kbit/s  retx=0  ok=True
+SW W=20 rep1                 t=1.5422  goodput=1727 kbit/s  retx=0  ok=True
+SW W=24 rep1                 t=1.3913  goodput=1915 kbit/s  retx=0  ok=True
+SW W=32 rep1                 t=1.3907  goodput=1915 kbit/s  retx=0  ok=True
+SW W=48 rep1                 t=1.3903  goodput=1916 kbit/s  retx=0  ok=True
+SW W=64 rep1                 t=1.3906  goodput=1916 kbit/s  retx=0  ok=True
+S&W rep2                     t=30.1352  goodput=88 kbit/s  retx=0  ok=True
+SW W=1 rep2                  t=30.1595  goodput=88 kbit/s  retx=0  ok=True
+SW W=2 rep2                  t=15.0938  goodput=176 kbit/s  retx=0  ok=True
+SW W=4 rep2                  t=7.5626  goodput=352 kbit/s  retx=0  ok=True
+SW W=8 rep2                  t=3.7836  goodput=704 kbit/s  retx=0  ok=True
+SW W=12 rep2                 t=2.5464  goodput=1046 kbit/s  retx=0  ok=True
+SW W=16 rep2                 t=1.918  goodput=1389 kbit/s  retx=0  ok=True
+SW W=20 rep2                 t=1.5478  goodput=1721 kbit/s  retx=0  ok=True
+SW W=24 rep2                 t=1.3909  goodput=1915 kbit/s  retx=0  ok=True
+SW W=32 rep2                 t=1.391  goodput=1915 kbit/s  retx=0  ok=True
+SW W=48 rep2                 t=1.3905  goodput=1916 kbit/s  retx=0  ok=True
+SW W=64 rep2                 t=1.3906  goodput=1916 kbit/s  retx=0  ok=True
+S&W p=0.0 rep0               t=30.1732  goodput=88 kbit/s  retx=0  ok=True
+SW W=8 p=0.0 rep0            t=3.7889  goodput=703 kbit/s  retx=0  ok=True
+SW W=32 p=0.0 rep0           t=1.3906  goodput=1916 kbit/s  retx=0  ok=True
+S&W p=0.01 rep0              t=32.7101  goodput=81 kbit/s  retx=24  ok=True
+SW W=8 p=0.01 rep0           t=5.4285  goodput=491 kbit/s  retx=88  ok=True
+SW W=32 p=0.01 rep0          t=4.1916  goodput=636 kbit/s  retx=544  ok=True
+S&W p=0.02 rep0              t=35.6055  goodput=75 kbit/s  retx=50  ok=True
+SW W=8 p=0.02 rep0           t=7.4269  goodput=359 kbit/s  retx=200  ok=True
+SW W=32 p=0.02 rep0          t=5.6012  goodput=476 kbit/s  retx=801  ok=True
+S&W p=0.05 rep0              t=47.0152  goodput=57 kbit/s  retx=156  ok=True
+SW W=8 p=0.05 rep0           t=13.1937  goodput=202 kbit/s  retx=506  ok=True
+SW W=32 p=0.05 rep0          t=12.7924  goodput=208 kbit/s  retx=2243  ok=True
+S&W p=0.1 rep0               t=62.7648  goodput=42 kbit/s  retx=299  ok=True
+SW W=8 p=0.1 rep0            t=24.9108  goodput=107 kbit/s  retx=1153  ok=True
+SW W=32 p=0.1 rep0           t=26.0861  goodput=102 kbit/s  retx=4845  ok=True
+S&W p=0.0 rep1               t=30.1829  goodput=88 kbit/s  retx=0  ok=True
+SW W=8 p=0.0 rep1            t=3.7882  goodput=703 kbit/s  retx=0  ok=True
+SW W=32 p=0.0 rep1           t=1.3902  goodput=1916 kbit/s  retx=0  ok=True
+S&W p=0.01 rep1              t=33.5117  goodput=79 kbit/s  retx=31  ok=True
+SW W=8 p=0.01 rep1           t=5.7391  goodput=464 kbit/s  retx=104  ok=True
+SW W=32 p=0.01 rep1          t=4.7551  goodput=560 kbit/s  retx=644  ok=True
+S&W p=0.02 rep1              t=36.4459  goodput=73 kbit/s  retx=57  ok=True
+SW W=8 p=0.02 rep1           t=7.1479  goodput=373 kbit/s  retx=184  ok=True
+SW W=32 p=0.02 rep1          t=4.9421  goodput=539 kbit/s  retx=704  ok=True
+S&W p=0.05 rep1              t=46.346  goodput=57 kbit/s  retx=149  ok=True
+SW W=8 p=0.05 rep1           t=15.6366  goodput=170 kbit/s  retx=656  ok=True
+SW W=32 p=0.05 rep1          t=13.6174  goodput=196 kbit/s  retx=2384  ok=True
+S&W p=0.1 rep1               t=64.9086  goodput=41 kbit/s  retx=319  ok=True
+SW W=8 p=0.1 rep1            t=25.6624  goodput=104 kbit/s  retx=1211  ok=True
+SW W=32 p=0.1 rep1           t=21.8465  goodput=122 kbit/s  retx=4103  ok=True
+{
+  "t_tx_ms": 1.052,
+  "rtt_ms": 20.016,
+  "ciclo_saw_ms": 23.20570116109277,
+  "saw_kbps": 88.25417451439587,
+  "ventana": {
+    "1": {
+      "medido_kbps": 88.28055114227452,
+      "teorico_kbps": 97.20903740269604,
+      "teorico_ef_kbps": 88.25417451439587
+    },
+    "2": {
+      "medido_kbps": 176.41651421025023,
+      "teorico_kbps": 194.41807480539208,
+      "teorico_ef_kbps": 176.50834902879174
+    },
+    "4": {
+      "medido_kbps": 352.0720985498987,
+      "teorico_kbps": 388.83614961078416,
+      "teorico_ef_kbps": 353.0166980575835
+    },
+    "8": {
+      "medido_kbps": 702.0142271530386,
+      "teorico_kbps": 777.6722992215683,
+      "teorico_ef_kbps": 706.033396115167
+    },
+    "12": {
+      "medido_kbps": 1047.1229101670576,
+      "teorico_kbps": 1166.5084488323523,
+      "teorico_ef_kbps": 1059.0500941727503
+    },
+    "16": {
+      "medido_kbps": 1392.6422072562616,
+      "teorico_kbps": 1555.3445984431366,
+      "teorico_ef_kbps": 1412.066792230334
+    },
+    "20": {
+      "medido_kbps": 1724.4222127132377,
+      "teorico_kbps": 1944.1807480539208,
+      "teorico_ef_kbps": 1765.0834902879171
+    },
+    "24": {
+      "medido_kbps": 1915.2261323876814,
+      "teorico_kbps": 1946.768060836502,
+      "teorico_ef_kbps": 1946.768060836502
+    },
+    "32": {
+      "medido_kbps": 1915.685322426583,
+      "teorico_kbps": 1946.768060836502,
+      "teorico_ef_kbps": 1946.768060836502
+    },
+    "48": {
+      "medido_kbps": 1915.639249498686,
+      "teorico_kbps": 1946.768060836502,
+      "teorico_ef_kbps": 1946.768060836502
+    },
+    "64": {
+      "medido_kbps": 1915.317881906007,
+      "teorico_kbps": 1946.768060836502,
+      "teorico_ef_kbps": 1946.768060836502
+    }
+  },
+  "perdidas": {
+    "Stop and wait": {
+      "0.0": 88.2702516830242,
+      "0.01": 80.46336329007623,
+      "0.02": 73.95238546734215,
+      "0.05": 57.06783695057622,
+      "0.1": 41.7404920580481
+    },
+    "Sliding window W=8": {
+      "0.0": 703.1249482612167,
+      "0.01": 477.43224535526684,
+      "0.02": 365.67232349267937,
+      "0.05": 186.12973622623,
+      "0.1": 105.36855422586846
+    },
+    "Sliding window W=32": {
+      "0.0": 1915.8688543707246,
+      "0.01": 597.8592050525172,
+      "0.02": 507.2937210772631,
+      "0.05": 201.92701190422312,
+      "0.1": 112.02513987403013
+    }
+  }
+}
+S&W p=0.001 rep0             t=30.7414  goodput=87 kbit/s  retx=5  ok=True
+SW W=8 p=0.001 rep0          t=3.9341  goodput=677 kbit/s  retx=8  ok=True
+SW W=32 p=0.001 rep0         t=2.0394  goodput=1306 kbit/s  retx=128  ok=True
+S&W p=0.005 rep0             t=31.4823  goodput=85 kbit/s  retx=12  ok=True
+SW W=8 p=0.005 rep0          t=4.371  goodput=609 kbit/s  retx=32  ok=True
+SW W=32 p=0.005 rep0         t=2.1903  goodput=1216 kbit/s  retx=160  ok=True
+S&W p=0.001 rep1             t=30.4092  goodput=88 kbit/s  retx=2  ok=True
+SW W=8 p=0.001 rep1          t=3.7909  goodput=703 kbit/s  retx=0  ok=True
+SW W=32 p=0.001 rep1         t=1.7175  goodput=1551 kbit/s  retx=64  ok=True
+S&W p=0.005 rep1             t=31.5958  goodput=84 kbit/s  retx=13  ok=True
+SW W=8 p=0.005 rep1          t=4.3811  goodput=608 kbit/s  retx=32  ok=True
+SW W=32 p=0.005 rep1         t=2.6838  goodput=993 kbit/s  retx=256  ok=True
