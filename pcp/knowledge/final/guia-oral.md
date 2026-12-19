@@ -41,7 +41,7 @@
 ---
 
 ## 1. Exclusión mutua y modelo de cómputo
-> Teórica: `teoricas/primer-parcial/01-Mutex.pdf` · slides clave: pp. 16–25 (orden parcial, entrelazado, no determinismo), 32–36 (atomicidad, independencia del tiempo), 41–45 (grafo de estados, pérdida de actualización), 46–58 (safety/liveness/fairness), 59–61 (definición y requisitos), 62–80 (Algoritmos I, II, III), 81–84 (Dekker, Peterson, Bakery), 85–89 (test-and-set, exchange, CAS, fetch-and-add), 90 (busy waiting)
+> Teórica: `teoricas/primer-parcial/01-Mutex.pdf` · slides clave: pp. 16–25 (orden parcial, entrelazado, no determinismo), 32–36 (atomicidad, independencia del tiempo), 41–45 (grafo de estados, pérdida de actualización), 46–57 (safety/liveness/fairness), 58–60 (definición y requisitos), 61–79 (Algoritmos I, II, III), 80–83 (Dekker, Peterson, Bakery), 84–88 (test-and-set, exchange, CAS, fetch-and-add), 89 (busy waiting)
 
 ### La idea, como la dirías en voz alta
 Un programa concurrente ejecuta un entrelazado arbitrario de las instrucciones atómicas de sus procesos. Nunca sabemos cuál va a tocar, y la correctitud no puede depender de tiempos ni de velocidades. Por eso `x := x + 1` en dos threads puede perder un incremento: se parte en leer, sumar y escribir, y el otro se puede meter en el medio. El problema de la exclusión mutua es construir, solo con lo que la máquina garantiza atómico, un pre-protocolo y un post-protocolo alrededor de la sección crítica. Tienen que asegurar que nunca hay dos procesos adentro (safety), que si varios quieren entrar alguno entra (sin deadlock) y que todo el que quiere entrar tarde o temprano entra (sin inanición). La gracia de la clase es que **sí se puede solo con read/write atómicos** (Dekker y Peterson para 2, Bakery para N). Pero es difícil: los intentos ingenuos fallan cada uno de una manera distinta, todo es espera activa, y por eso después aparecen operaciones atómicas más fuertes y semáforos.
@@ -57,8 +57,8 @@ Un programa concurrente ejecuta un entrelazado arbitrario de las instrucciones a
 - **Liveness**: "algo bueno pasa tarde o temprano". Se viola con una traza *infinita*.
 - **Fairness débil**: si una instrucción está continuamente habilitada, tarde o temprano se ejecuta. Sin esto, "q nunca corre" sería una ejecución válida y ninguna propiedad de liveness se podría probar (ejemplo `while(flag = false)` | `flag = true`).
 - **Sección crítica / exclusión mutua**: la SC es la parte que no se puede ejecutar a la vez que otra SC. Exclusión mutua es el problema de garantizar eso. Supuestos del esquema: la SC siempre termina, la sección no crítica puede no terminar, y no comparten variables con el protocolo.
-- **Los tres requisitos** (slide 61): (1) exclusión mutua (safety); (2) ausencia de deadlock: si varios intentan, alguno entra (progreso *global*); (3) ausencia de inanición: cualquiera que intenta, entra (progreso *individual*). (3) implica (2).
-- **Deadlock vs. livelock** (slide 75): en el Algoritmo II los dos giran para siempre en el `while`. El slide aclara que *técnicamente* es un **livelock**: los threads siguen ejecutando (espera activa) pero el sistema no avanza. En un deadlock "clásico" están todos bloqueados.
+- **Los tres requisitos** (slide 60): (1) exclusión mutua (safety); (2) ausencia de deadlock: si varios intentan, alguno entra (progreso *global*); (3) ausencia de inanición: cualquiera que intenta, entra (progreso *individual*). (3) implica (2).
+- **Deadlock vs. livelock** (slide 74): en el Algoritmo II los dos giran para siempre en el `while`. El slide aclara que *técnicamente* es un **livelock**: los threads siguen ejecutando (espera activa) pero el sistema no avanza. En un deadlock "clásico" están todos bloqueados.
 - **Busy waiting**: esperar evaluando una condición en un loop. Gasta CPU. Todas las soluciones de esta clase lo hacen, y es la motivación de los semáforos.
 
 ### Pseudocódigo que te pueden pedir
@@ -97,7 +97,7 @@ thread id
   numero[id] = 0
 ```
 
-**Ticket lock con fetch-and-add (slide 89)**
+**Ticket lock con fetch-and-add (slide 88)**
 ```
 shared ticket = 0, turno = 0
 thread id
@@ -123,7 +123,7 @@ thread id
 **R:** `flag[id] = true; while(flag[otro]);`. Ahora vale exclusión mutua: para entrar, cada uno escribió su flag *antes* de leer la del otro y la vio en false, así que no pueden estar los dos. Pero se rompe la **ausencia de deadlock**: p hace `flag[0] = true`, q hace `flag[1] = true`, y los dos giran para siempre. El slide lo llama técnicamente *livelock*, porque siguen ejecutando (espera activa) sin progreso.
 
 **P:** ¿Y con un turno estricto (Algoritmo III)?
-**R:** `while(turno != id); SC; turno = otro`. Cumple exclusión mutua y el slide dice que no hay deadlock. Falla la **inanición**: la alternancia es obligatoria. Si el thread 0 se queda para siempre en su sección no crítica (está permitido), el turno nunca vuelve al 1 y el 1 no entra más. Ojo con la simplificación de borrar las secciones no críticas: oculta justamente este problema (slide 79).
+**R:** `while(turno != id); SC; turno = otro`. Cumple exclusión mutua y el slide dice que no hay deadlock. Falla la **inanición**: la alternancia es obligatoria. Si el thread 0 se queda para siempre en su sección no crítica (está permitido), el turno nunca vuelve al 1 y el 1 no entra más. Ojo con la simplificación de borrar las secciones no críticas: oculta justamente este problema (slide 78).
 
 **P:** ¿Cómo arregla Peterson las dos cosas a la vez?
 **R:** Combina II y III. La bandera hace que solo espere si el otro *quiere*, y eso arregla III. El `turno = otro` desempata cuando los dos quieren, y eso arregla II. Por qué hay mutex: supongamos los dos adentro y sea p el último que escribió `turno`, así que `turno = q`. p pasó el while, entonces vio `flag[q] = false` (la otra opción, `turno == p`, es imposible). Pero q escribió `flag[q] = true` antes que su `turno = p`, que fue antes que la escritura de p, así que al momento del chequeo de p la bandera de q ya estaba en true. Absurdo. Sin inanición: si p espera y q sale y vuelve a intentar, q mismo pone `turno = p` y se queda esperando, así que q pasa a lo sumo una vez delante de p.
@@ -132,7 +132,7 @@ thread id
 **R:** Sí. Si los invertís se rompe el mutex. Traza: p `turno = 1`; q `turno = 0`; q `flag[1] = true`; q chequea `flag[0]` = false y entra; p `flag[0] = true`; p chequea `flag[1] && turno == 1`, pero `turno` es 0, así que entra. Los dos adentro. *(Contraejemplo propio, fuera de las slides.)*
 
 **P:** ¿Funciona con muchos procesos?
-**R:** Dekker y Peterson, tal cual, "sólo sirven para dos procesos" (slide 83). Para N la teórica da **Bakery**: cada uno saca número (`1 + max`) y entra el de número más chico, con empates resueltos por id. Funciona con read/write atómicos, pero los números **no están acotados** (crecen mientras haya contención continua) y hace falta un arreglo por proceso. *(Fuera de las slides: también se puede generalizar Peterson con el "filter lock" de N−1 niveles o con un torneo de Petersons en árbol. Hay una cota inferior: con solo read/write hacen falta al menos N variables compartidas para N procesos (Burns–Lynch). O sea que el costo en espacio crece con N y no se puede evitar.)*
+**R:** Dekker y Peterson, tal cual, "sólo sirven para dos procesos" (slide 82). Para N la teórica da **Bakery**: cada uno saca número (`1 + max`) y entra el de número más chico, con empates resueltos por id. Funciona con read/write atómicos, pero los números **no están acotados** (crecen mientras haya contención continua) y hace falta un arreglo por proceso. *(Fuera de las slides: también se puede generalizar Peterson con el "filter lock" de N−1 niveles o con un torneo de Petersons en árbol. Hay una cota inferior: con solo read/write hacen falta al menos N variables compartidas para N procesos (Burns–Lynch). O sea que el costo en espacio crece con N y no se puede evitar.)*
 
 **P:** En Bakery, ¿para qué está `entrando`? Si el `max` ya da números crecientes…
 **R:** Porque `numero[id] = 1 + max(...)` no es atómico. Sin `entrando`: i lee todos los números (todos 0) y calcula 1, pero todavía no escribe. j saca 1, recorre, ve `numero[i] = 0` y entra a la SC. Después i escribe 1, recorre, ve `numero[j] == numero[i]` con `i < j`, así que i tiene prioridad y también entra. `while(entrando[j])` obliga a esperar a que j termine de sacar número antes de compararse con él.
@@ -144,7 +144,7 @@ thread id
 **R:** Se vuelve trivial, porque "mirar y marcar" es un solo paso: test-and-set, exchange, compare-and-swap (`while(CAS(comp,false,true));` gira mientras el valor viejo era true) y fetch-and-add. Con TAS/CAS vale mutex y sin deadlock (alguno gana siempre), pero **no** garantizan ausencia de inanición: un proceso puede perder la carrera cada vez. Fetch-and-add en el *ticket lock* sí da orden FIFO: cada uno saca un ticket único y entra cuando `turno` llega a su número, así que no hay inanición. Además funciona para N sin cambiar nada.
 
 **P:** ¿Qué tienen de malo todas estas soluciones?
-**R:** **Busy waiting**: el que espera consume CPU girando en el while (slide 90). En un monoprocesador es peor: el que gira le roba tiempo justo al proceso que tiene que liberar. Lo deseable es *suspender* al proceso hasta que pueda entrar, y eso es lo que hacen los semáforos (bloqueo con cola en el SO). El spinlock solo conviene en multiprocesador con esperas cortas, porque evita el cambio de contexto.
+**R:** **Busy waiting**: el que espera consume CPU girando en el while (slide 89). En un monoprocesador es peor: el que gira le roba tiempo justo al proceso que tiene que liberar. Lo deseable es *suspender* al proceso hasta que pueda entrar, y eso es lo que hacen los semáforos (bloqueo con cola en el SO). El spinlock solo conviene en multiprocesador con esperas cortas, porque evita el cambio de contexto.
 
 **P:** ¿Peterson anda tal cual en un procesador moderno o en Java?
 **R:** *(Fuera de las slides.)* No necesariamente. Las slides asumen un modelo de entrelazado en el que lo que escribe uno lo ve el otro en orden (consistencia secuencial). Los CPUs reales y los compiladores reordenan, por ejemplo con store buffers: "escribo mi flag, leo la del otro" puede ejecutarse como "leo, después escribo", y vuelve el problema del Algoritmo I. Hacen falta barreras de memoria o variables `volatile`/atómicas.
@@ -172,7 +172,7 @@ thread id
 ---
 
 ## 2. Semáforos
-> Teórica: `teoricas/primer-parcial/02-Semaforos.pdf` · slides clave: pp. 9–24 (definición, representación, invariantes), 25–45 (semáforo binario y mutex para 2), 46–54 (N procesos, débil vs. fuerte), 56–59 (orden de ejecución / mergesort), 60–85 (productor/consumidor), 86–108 (filósofos), 109–114 (lectores/escritores), 115 (spinlock)
+> Teórica: `teoricas/primer-parcial/02-Semaforos.pdf` · slides clave: pp. 7–13 (definición, representación, invariantes), 14–20 (semáforo binario y mutex para 2), 21–25 (N procesos, débil vs. fuerte), 27–28 (orden de ejecución / mergesort), 29–45 (productor/consumidor), 46–55 (filósofos), 56–59 (lectores/escritores), 60 (spinlock)
 
 ### La idea, como la dirías en voz alta
 Un semáforo es un contador de "permisos" con una cola de procesos bloqueados. `wait` toma un permiso, y si no hay se duerme sin gastar CPU. `signal` devuelve un permiso, y si hay alguien dormido se lo pasa directamente. Con eso resolvés de manera uniforme dos cosas distintas. Una es la **exclusión mutua** (semáforo en 1: un único permiso que pasa de mano en mano). La otra es la **sincronización de orden** (semáforo en 0: "no sigas hasta que yo te avise"; un semáforo contador: "cuántos elementos o lugares hay"). Para razonar sobre la correctitud no se mira el código línea por línea: se usa el invariante `S.V = k + #signal − #wait` y se relaciona con lo que queremos contar (cuántos están en la SC, cuántos elementos hay en el buffer). Siguen siendo de bajo nivel: un `wait` de más, un `signal` de menos o un orden mal elegido y tenés deadlock o una carrera. Los problemas clásicos (productor/consumidor, filósofos, lectores/escritores) son el catálogo de esos errores y de sus patrones de solución.
@@ -190,7 +190,7 @@ Un semáforo es un contador de "permisos" con una cola de procesos bloqueados. `
 
 ### Pseudocódigo que te pueden pedir
 
-**Buffer acotado, múltiples productores y consumidores (slide 85)**
+**Buffer acotado, múltiples productores y consumidores (slide 45)**
 ```
 Dato[N] buffer; int inicio := 0, fin := 0
 Semáforo notFull  = Semaforo(N)          // lugares libres
@@ -210,7 +210,7 @@ while (true) {                          while (true) {
 }                                       }
 ```
 
-**Lectores/escritores con prioridad escritores (slides 113–114)**
+**Lectores/escritores con prioridad escritores (slides 58–59)**
 ```
 Semáforo escribir = SemáforoBinario(1)   // el recurso: 1 escritor, o el grupo de lectores
 Semáforo leer     = SemáforoBinario(1)   // la "puerta" de los lectores; la cierran los escritores
@@ -238,7 +238,7 @@ while (true) {                           while (true) {
   mutexL.signal()                          mutexE.signal()
 }                                        }
 ```
-Son **dos lightswitches cruzados**: los lectores, como grupo, toman `escribir`, y los escritores, como grupo, toman `leer`. Con prioridad *lectores* (slide 112) queda solo el primero: el lector hace `mutex.wait(); #lect++; if (#lect==1) escribir.wait(); mutex.signal(); leer; mutex.wait(); #lect--; if (#lect==0) escribir.signal(); mutex.signal()`, y el escritor `escribir.wait(); escribir; escribir.signal()`.
+Son **dos lightswitches cruzados**: los lectores, como grupo, toman `escribir`, y los escritores, como grupo, toman `leer`. Con prioridad *lectores* (slide 57) queda solo el primero: el lector hace `mutex.wait(); #lect++; if (#lect==1) escribir.wait(); mutex.signal(); leer; mutex.wait(); #lect--; if (#lect==0) escribir.signal(); mutex.signal()`, y el escritor `escribir.wait(); escribir; escribir.signal()`.
 
 **Para qué sirve cada semáforo en prioridad escritores, y qué se rompe si lo sacás**
 
@@ -264,7 +264,7 @@ Otros detalles de orden:
 **R:** Se usa el invariante `S.V = 1 + #signal − #wait`. Como cada proceso en la SC hizo un wait más que signals, `#CS = #wait − #signal`, y sumando queda `#CS + S.V = 1`. Como `S.V ≥ 0`, `#CS ≤ 1`. Sin deadlock: si todos los procesos estuvieran bloqueados en `wait`, sería `S.V = 0` y `#CS = 0`, y entonces `0 + 0 = 1`, absurdo.
 
 **P:** ¿Y es libre de inanición?
-**R:** Para **2 procesos sí**, incluso con semáforo débil: si p está bloqueado para siempre, `S.V = 0`, así que `#CS = 1` y q está adentro. q sale, hace `signal`, y como `L = {p}` despierta a p. Para **N ≥ 3 no**, con semáforo débil: `L` puede tener a q y a r, y `signal` puede despertar siempre a otro (traza del slide 50: p y r se turnan y q nunca entra). Se arregla con **semáforo fuerte** (FIFO): a lo sumo N−2 procesos delante, así que después de N−2 signals p está primero y entra en el siguiente.
+**R:** Para **2 procesos sí**, incluso con semáforo débil: si p está bloqueado para siempre, `S.V = 0`, así que `#CS = 1` y q está adentro. q sale, hace `signal`, y como `L = {p}` despierta a p. Para **N ≥ 3 no**, con semáforo débil: `L` puede tener a q y a r, y `signal` puede despertar siempre a otro (traza del slide 23: p y r se turnan y q nunca entra). Se arregla con **semáforo fuerte** (FIFO): a lo sumo N−2 procesos delante, así que después de N−2 signals p está primero y entra en el siguiente.
 
 **P:** Fijate que en `signal`, si hay bloqueados, V no se incrementa. ¿Por qué importa?
 **R:** Porque el permiso se *pasa directo* al despertado y nadie se lo puede robar en el medio. Si `signal` hiciera `V++` y el despertado tuviera que volver a competir, un proceso que llega justo podría tomar el permiso antes (barging), y ni siquiera el semáforo "fuerte" evitaría la inanición. *(La comparación con barging es fuera de las slides. Es la misma discusión que Hoare vs. Mesa en monitores.)*
@@ -273,7 +273,7 @@ Otros detalles de orden:
 **R:** `notEmpty` cuenta elementos. Si el par fuera atómico, el invariante sería `notEmpty.V = #buffer`. Como no lo es, vale el relajado `notEmpty.V ≤ #buffer`. El productor primero agrega y después avisa, y en el medio hay un elemento "no contado", lo cual es seguro (a lo sumo el consumidor espera un poco más). El consumidor primero hace `wait`, o sea que *reserva* el elemento antes de sacarlo: si pasó, el elemento existe. Si invertís el orden en el productor (signal antes de append), el consumidor podría hacer `take` sobre un buffer vacío.
 
 **P:** Buffer de tamaño N con un productor y un consumidor no lleva mutex. ¿Por qué con dos consumidores sí?
-**R:** Con uno de cada lado, el productor solo toca `inicio` y el consumidor solo `fin`, y los semáforos garantizan que nunca estén en el mismo casillero (uno está lleno y el otro vacío). Con dos consumidores, ambos pasan `notEmpty.wait()` (hay 2 elementos), los dos leen `buffer[fin]` antes de que alguno incremente `fin`, y los dos consumen A: B se pierde (slide 81). `mutexC` serializa el par "leer `buffer[fin]`, incrementar `fin`".
+**R:** Con uno de cada lado, el productor solo toca `inicio` y el consumidor solo `fin`, y los semáforos garantizan que nunca estén en el mismo casillero (uno está lleno y el otro vacío). Con dos consumidores, ambos pasan `notEmpty.wait()` (hay 2 elementos), los dos leen `buffer[fin]` antes de que alguno incremente `fin`, y los dos consumen A: B se pierde (slide 43). `mutexC` serializa el par "leer `buffer[fin]`, incrementar `fin`".
 
 **P:** ¿Por qué dos mutex (`mutexP`, `mutexC`) y no uno solo para todo?
 **R:** Porque productores y consumidores tocan variables distintas (`inicio` y `fin`) y casilleros distintos. No hay conflicto entre ellos, así que con un solo mutex perdés concurrencia sin ganar nada. Si usás uno solo, **el orden importa**: `mutex.wait(); notFull.wait()` puede dar deadlock. Un productor toma el mutex, el buffer está lleno y se bloquea en `notFull` con el mutex tomado; el consumidor necesita el mutex para sacar y no puede. Regla: primero el semáforo de condición o contador, después el mutex. *(El caso del mutex único es una variación fuera de las slides. Con `mutexP` separado, retenerlo mientras esperás `notFull` solo frena a los otros productores, que igual no podrían avanzar.)*
@@ -297,10 +297,10 @@ Otros detalles de orden:
 **R:** Sí, la simétrica: con escritores llegando continuamente, `#esc > 0` siempre y `leer` nunca se abre, así que los **lectores sufren inanición**. No hay deadlock. Para no favorecer a nadie se agrega un molinete (*turnstile*) fuerte que todos atraviesan y que el escritor retiene mientras espera *(de la práctica, Guía 2 ej. 11–12; no está en las slides)*.
 
 **P:** ¿Un semáforo con espera activa es un semáforo?
-**R:** Cumple la misma interfaz y la misma safety (si el chequeo y el decremento son atómicos juntos), pero es un **spinlock**: sin cola, no hay orden y es como un semáforo débil, y gasta CPU. Conviene en multiprocesador con esperas cortas, porque te ahorrás el cambio de contexto (slide 115).
+**R:** Cumple la misma interfaz y la misma safety (si el chequeo y el decremento son atómicos juntos), pero es un **spinlock**: sin cola, no hay orden y es como un semáforo débil, y gasta CPU. Conviene en multiprocesador con esperas cortas, porque te ahorrás el cambio de contexto (slide 60).
 
 ### Variaciones de problemas de la cursada
-- **Orden de ejecución / mergesort (slide 59; Guía 2 ej. 1–5):** un semáforo en 0 por cada arco de precedencia (`S1`, `S2`, y merge hace `S1.wait(); S2.wait()`). Variación: si en vez de 2 sorts hay K, un único semáforo contador en 0, cada sort hace `signal` y merge hace K `wait`. Para alternancia estricta ABAB: dos semáforos cruzados con valores iniciales 1/0 (split binario).
+- **Orden de ejecución / mergesort (slide 28; Guía 2 ej. 1–5):** un semáforo en 0 por cada arco de precedencia (`S1`, `S2`, y merge hace `S1.wait(); S2.wait()`). Variación: si en vez de 2 sorts hay K, un único semáforo contador en 0, cada sort hace `signal` y merge hace K `wait`. Para alternancia estricta ABAB: dos semáforos cruzados con valores iniciales 1/0 (split binario).
 - **Rendezvous / barrera (práctica, labo):** rendezvous de 2: `aLlego.signal(); bLlego.wait()` y lo simétrico (si los dos hacen wait primero, deadlock). Barrera de N reutilizable: contador con mutex más dos molinetes, porque con uno solo un thread rápido puede dar la vuelta y robarse un permiso de la ronda anterior.
 - **Puente de una vía / baño (Guía 2 ej. 11–12):** es lectores/escritores *simétrico*, con un lightswitch por sentido sobre el mismo recurso. Sin molinete, un sentido puede monopolizar el puente (inanición del otro). Con molinete fuerte retenido por el primero del otro sentido se alternan. Variación "a lo sumo K autos": se agrega un semáforo contador `Semaforo(K)`.
 - **Gimnasio, discos y aparatos (Guía 2 ej. 7):** tomar k unidades de a una sin un mutex alrededor da deadlock (dos clientes con pedidos a medias). Se arregla con un mutex para "juntar los k" y un orden global aparato → discos. Devolver *no* debe pedir ese mutex, o hay deadlock.
@@ -324,43 +324,43 @@ Otros detalles de orden:
 ---
 
 ## 3. Monitores
-> Teórica: `teoricas/primer-parcial/03-Monitores.pdf` · slides clave: p. 2 (por qué no alcanzan los semáforos), pp. 3–10 (monitor = ADT + exclusión mutua), pp. 11–31 (variables de condición, wait/signal, implementación de waitC/signalC/empty), pp. 32–39 (semáforo con monitor), pp. 40–44 (buffer de 1), pp. 45–57 (E/W/S, IRR, Hoare vs Mesa), pp. 58–64 (`while`, fairness, semáforo equitativo con `empty`), pp. 65–70 (buffer N y lost wake-up), pp. 71–72 (filósofos), pp. 73–78 (lectores/escritores), p. 79 (semáforo vs condición), pp. 80–86 (Java). Apunte práctica: `practicas/primer-parcial/clase-3-apunte.pdf` (MonitorCasero, barrera con fase, CoDep, Mostrador, thread pool).
+> Teórica: `teoricas/primer-parcial/03-Monitores.pdf` · slides clave: p. 2 (por qué no alcanzan los semáforos), pp. 3–10 (monitor = ADT + exclusión mutua), pp. 11–27 (variables de condición, wait/signal, implementación de waitC/signalC/empty), pp. 28–33 (semáforo con monitor), pp. 34–35 (buffer de 1), pp. 36–42 (E/W/S, IRR, Hoare vs Mesa), pp. 43–47 (`while`, fairness, semáforo equitativo con `empty`), pp. 48–53 (buffer N y lost wake-up), pp. 54–55 (filósofos), pp. 56–60 (lectores/escritores), p. 61 (semáforo vs condición), pp. 62–68 (Java). Apunte práctica: `practicas/primer-parcial/clase-3-apunte.pdf` (MonitorCasero, barrera con fase, CoDep, Mostrador, thread pool).
 
 ### La idea, como la dirías en voz alta
 Los semáforos andan, pero son de muy bajo nivel: si me olvido un `signal` tengo deadlock, si me olvido un `wait` pierdo la exclusión, y la sincronización queda desparramada por el código, sin estar atada a los datos que protege (el apunte los compara con el `goto`). Un monitor (Hoare, 1974) junta un tipo abstracto de datos con la exclusión mutua: los datos son privados y **todas las operaciones del mismo monitor se ejecutan de a una**, sin que yo escriba ningún lock. Eso resuelve el "quién toca los datos ahora". Lo que no resuelve solo es el "esperá hasta que pase X" (buffer lleno, lector esperando que no haya escritor): para eso están las **variables de condición**, que son colas de procesos dormidos con `wait`/`signal`. El punto fino es qué pasa justo después de un `signal`, porque hay dos procesos que "quieren estar adentro": quien señalizó y quien se despertó. La disciplina que elijas (Hoare: el despertado corre ya; Mesa: el señalizador sigue) cambia cómo tenés que programar: con Mesa la condición puede dejar de valer antes de que el despertado corra, y por eso el `wait` va siempre adentro de un `while`.
 
 ### Conceptos que tenés que poder definir con tus palabras
-- **Monitor** — ADT con campos privados + un único lock (mutex) implícito que garantiza que a lo sumo un proceso ejecuta código del monitor a la vez + variables de condición (p. 14). Importa porque la exclusión mutua queda garantizada en el borde del objeto: es imposible olvidarla.
+- **Monitor** — ADT con campos privados + un único lock (mutex) implícito que garantiza que a lo sumo un proceso ejecuta código del monitor a la vez + variables de condición (p. 12). Importa porque la exclusión mutua queda garantizada en el borde del objeto: es imposible olvidarla.
 - **Distintos monitores** — sus operaciones se entrelazan libremente (p. 4). La atomicidad es *por monitor*, no global.
-- **Variable de condición** — cola FIFO de procesos suspendidos; **no guarda ningún valor** (p. 13). "Se llama variable y es una cola" (apunte). La condición real la escribe el programador con `if`/`while` sobre variables del monitor.
-- **`wait(c)`** — **siempre** bloquea; mete al proceso en la cola de `c` y **libera el lock** como parte atómica de bloquearse (si no lo soltara, nadie podría entrar a cambiar lo que espera). Al despertar, sigue desde la instrucción siguiente al `wait` (p. 26), con el lock nuevamente tomado.
-- **`signal(c)`** — despierta al primero de la cola de `c`; **si la cola está vacía no hace nada** (no se guarda, a diferencia de un semáforo, p. 25).
+- **Variable de condición** — cola FIFO de procesos suspendidos; **no guarda ningún valor** (p. 11). "Se llama variable y es una cola" (apunte). La condición real la escribe el programador con `if`/`while` sobre variables del monitor.
+- **`wait(c)`** — **siempre** bloquea; mete al proceso en la cola de `c` y **libera el lock** como parte atómica de bloquearse (si no lo soltara, nadie podría entrar a cambiar lo que espera). Al despertar, sigue desde la instrucción siguiente al `wait` (p. 23), con el lock nuevamente tomado.
+- **`signal(c)`** — despierta al primero de la cola de `c`; **si la cola está vacía no hace nada** (no se guarda, a diferencia de un semáforo, p. 23).
 - **`signalAll(c)`** — despierta a todos los de la cola de `c` (en Java `notifyAll`).
-- **`empty(c)`** — ¿hay alguien esperando en `c`? (p. 31). Sirve para "pasar el testigo".
-- **E / W / S** (p. 48) — E: procesos que intentan entrar por primera vez; W: recién liberados de una condición; S: los que acaban de hacer `signal`. Una disciplina es un orden de prioridad entre estos grupos (13 posibles; poner E > W o E > S da inanición, p. 49).
-- **Hoare / Signal y Espera Urgente / IRR** (Immediate Resumption Requirement) — `E < S < W`: el despertado toma el lock inmediatamente; el señalizador va primero en la cola del mutex (cola de urgentes); el mutex es fair (p. 52).
-- **Mesa / Signal y Continúa** (Java, pthreads, C#) — `E = W < S`: el señalizador sigue corriendo; el despertado pasa a la cola de entrada y compite **en igualdad** con los que recién llegan; el mutex suele ser unfair (p. 52).
-- **Lost wake-up** — un proceso queda dormido aunque ya podría avanzar, porque el `signal` que lo tenía que despertar no se hizo (o se gastó en otro) y los `signal` no se acumulan (pp. 70, 75).
+- **`empty(c)`** — ¿hay alguien esperando en `c`? (p. 27). Sirve para "pasar el testigo".
+- **E / W / S** (p. 37) — E: procesos que intentan entrar por primera vez; W: recién liberados de una condición; S: los que acaban de hacer `signal`. Una disciplina es un orden de prioridad entre estos grupos (13 posibles; poner E > W o E > S da inanición, p. 38).
+- **Hoare / Signal y Espera Urgente / IRR** (Immediate Resumption Requirement) — `E < S < W`: el despertado toma el lock inmediatamente; el señalizador va primero en la cola del mutex (cola de urgentes); el mutex es fair (p. 39).
+- **Mesa / Signal y Continúa** (Java, pthreads, C#) — `E = W < S`: el señalizador sigue corriendo; el despertado pasa a la cola de entrada y compite **en igualdad** con los que recién llegan; el mutex suele ser unfair (p. 39).
+- **Lost wake-up** — un proceso queda dormido aunque ya podría avanzar, porque el `signal` que lo tenía que despertar no se hizo (o se gastó en otro) y los `signal` no se acumulan (pp. 53, 57).
 - **Spurious wakeup** (apunte, sección 8.1) — `wait()` vuelve sin que nadie haya hecho `signal`. Lo permite la especificación de Java/POSIX. Es una segunda razón, independiente de Mesa, para usar `while`.
-- **Pasar el testigo** — el que señaliza deja el estado ya asignado al despertado (en vez de liberar el recurso "al aire"), para que nadie se lo robe (p. 64).
+- **Pasar el testigo** — el que señaliza deja el estado ya asignado al despertado (en vez de liberar el recurso "al aire"), para que nadie se lo robe (p. 47).
 
 ### Pseudocódigo que te pueden pedir
 
-**1) Semáforo con monitor, en sus tres versiones** (pp. 34–35, 59, 64):
+**1) Semáforo con monitor, en sus tres versiones** (pp. 28–29, 43, 47):
 ```
 monitor Semaforo {
   private int sv;               // pre: v >= 0
   private condition noCero;
 
-  // (a) versión Hoare (p. 35): el if alcanza porque el despertado corre YA
+  // (a) versión Hoare (p. 29): el if alcanza porque el despertado corre YA
   public void wait()   { if (sv == 0) wait(noCero); sv--; }
   public void signal() { sv++; signal(noCero); }
 
-  // (b) versión Mesa (p. 59): while, porque alguien pudo bajar sv en el medio
+  // (b) versión Mesa (p. 43): while, porque alguien pudo bajar sv en el medio
   public void wait()   { while (sv == 0) wait(noCero); sv--; }
   // signal igual que (a). Correcto, pero NO fair: un recién llegado puede robar el permiso.
 
-  // (c) versión Mesa equitativa (p. 64): paso de testigo con empty()
+  // (c) versión Mesa equitativa (p. 47): paso de testigo con empty()
   public void wait()   { if (sv == 0) wait(noCero); else sv--; }
   public void signal() { if (empty(noCero)) sv++; else signal(noCero); }
   // si hay alguien esperando, el permiso NO pasa por sv: se le entrega "lógicamente"
@@ -368,7 +368,7 @@ monitor Semaforo {
 }
 ```
 
-**2) Buffer acotado de capacidad N, Mesa** (p. 68). La versión Hoare (p. 66) es idéntica pero con `if`:
+**2) Buffer acotado de capacidad N, Mesa** (p. 51). La versión Hoare (p. 49) es idéntica pero con `if`:
 ```
 monitor Buffer {
   condition hayEspacio, conDato;
@@ -377,7 +377,7 @@ monitor Buffer {
   void escribir(int dato) {
     while (cant == N) wait(hayEspacio);
     buffer[fin] = dato; fin = (fin + 1) % N; cant++;
-    signal(conDato);          // SIEMPRE, no "if (cant == 1) signal" -> lost wake-up (p. 70)
+    signal(conDato);          // SIEMPRE, no "if (cant == 1) signal" -> lost wake-up (p. 53)
   }
   int leer() {
     while (cant == 0) wait(conDato);
@@ -414,44 +414,44 @@ clase MonitorCasero:
 **R:** N procesos que alternan sección no crítica / pre-protocolo / sección crítica / post-protocolo; hay que diseñar los protocolos para que se cumplan (teórica 01): **exclusión mutua** (safety: a lo sumo uno en la SC), **ausencia de deadlock** (liveness: si varios intentan, alguno entra) y **ausencia de inanición** (liveness: todo el que intenta, tarde o temprano entra). Supuestos: la SC siempre termina, la no crítica puede no terminar, no comparten variables.
 
 **P:** ¿Un monitor resuelve el problema de la exclusión mutua?
-**R:** Hay que separar dos niveles. **Como herramienta, sí**: si meto la sección crítica adentro de una operación del monitor, la abstracción garantiza que dos procesos no la ejecutan a la vez (p. 4, ejemplo `Contador` pp. 6–10: `incrementar` tiene varias instrucciones y aun así el resultado es 2). Pero **no resuelve el problema desde cero**: el monitor está implementado con un lock (p. 14: "un único lock global"), y ese lock es a su vez una solución al problema de exclusión mutua que provee alguien de abajo (en el apunte, un `Semaphore(1)` en MonitorCasero; en la JVM, futex/`pthread_cond_wait` del SO; y en el fondo, instrucciones atómicas del hardware (fuera de las slides)). El monitor *traslada* el problema al lenguaje/runtime y lo encapsula.
+**R:** Hay que separar dos niveles. **Como herramienta, sí**: si meto la sección crítica adentro de una operación del monitor, la abstracción garantiza que dos procesos no la ejecutan a la vez (p. 4, ejemplo `Contador` pp. 6–10: `incrementar` tiene varias instrucciones y aun así el resultado es 2). Pero **no resuelve el problema desde cero**: el monitor está implementado con un lock (p. 12: "un único lock global"), y ese lock es a su vez una solución al problema de exclusión mutua que provee alguien de abajo (en el apunte, un `Semaphore(1)` en MonitorCasero; en la JVM, futex/`pthread_cond_wait` del SO; y en el fondo, instrucciones atómicas del hardware (fuera de las slides)). El monitor *traslada* el problema al lenguaje/runtime y lo encapsula.
 
 **P:** ¿Y cumple las tres propiedades?
-**R:** Exclusión mutua: sí, por construcción. Ausencia de deadlock en la entrada: sí, si el lock subyacente la tiene (cuando el monitor se libera, alguien de la cola de entrada entra). **Ausencia de inanición: depende de la fairness del lock**. En Hoare la slide dice "el mutex es fair"; en Mesa/Java "el mutex es generalmente unfair" (p. 52), así que un proceso en la cola de entrada podría perder siempre contra los que llegan. Y ojo: además el programador puede meter deadlocks propios con las condiciones (un `wait` sin `signal` correspondiente) o inanición (Mesa sin tickets).
+**R:** Exclusión mutua: sí, por construcción. Ausencia de deadlock en la entrada: sí, si el lock subyacente la tiene (cuando el monitor se libera, alguien de la cola de entrada entra). **Ausencia de inanición: depende de la fairness del lock**. En Hoare la slide dice "el mutex es fair"; en Mesa/Java "el mutex es generalmente unfair" (p. 39), así que un proceso en la cola de entrada podría perder siempre contra los que llegan. Y ojo: además el programador puede meter deadlocks propios con las condiciones (un `wait` sin `signal` correspondiente) o inanición (Mesa sin tickets).
 
 **P:** Si el monitor ya da exclusión mutua, ¿para qué necesito variables de condición?
-**R:** Porque muchos problemas necesitan **sincronización condicional**, no solo exclusión: el productor tiene que esperar si el buffer está lleno, el consumidor si está vacío (pp. 11–13). Si espero con busy-waiting adentro del monitor, tengo el lock tomado y nadie puede entrar a cambiar el estado: deadlock. Si salgo y reintento, es busy-waiting. `wait(c)` resuelve las dos cosas: me duerme **y suelta el lock atómicamente**, así otro puede entrar y, cuando cambie el estado, hacerme `signal`.
+**R:** Porque muchos problemas necesitan **sincronización condicional**, no solo exclusión: el productor tiene que esperar si el buffer está lleno, el consumidor si está vacío (p. 11). Si espero con busy-waiting adentro del monitor, tengo el lock tomado y nadie puede entrar a cambiar el estado: deadlock. Si salgo y reintento, es busy-waiting. `wait(c)` resuelve las dos cosas: me duerme **y suelta el lock atómicamente**, así otro puede entrar y, cuando cambie el estado, hacerme `signal`.
 
-**P:** ¿En qué difiere el `wait` de una condición del `wait` de un semáforo? (la pregunta de p. 22)
-**R:** (p. 79) El `wait` de semáforo puede o no bloquear (depende del contador); el de condición **siempre** bloquea, y decidir si hay que bloquearse es trabajo del programador con un `if`/`while`. El `signal` de semáforo siempre tiene efecto (incrementa o despierta); el de condición **se pierde si no hay nadie**. El semáforo desbloquea un proceso arbitrario (salvo que sea fuerte); la condición, al primero de la cola (FIFO). Y el desbloqueado por un semáforo puede seguir inmediatamente; el desbloqueado por una condición tiene que esperar a que el señalizador libere o deje el monitor. Ejemplo de por qué importa que `signal` no tenga memoria: Guía 3 ej. 1, `antesydespues(){antes; signal(permiso); despues}` / `importante(){wait(permiso); importante}`. Si el `signal` llega antes que el `wait`, se pierde y el thread de `importante` queda bloqueado para siempre, **incluso con Hoare**.
+**P:** ¿En qué difiere el `wait` de una condición del `wait` de un semáforo? (la pregunta de p. 20)
+**R:** (p. 61) El `wait` de semáforo puede o no bloquear (depende del contador); el de condición **siempre** bloquea, y decidir si hay que bloquearse es trabajo del programador con un `if`/`while`. El `signal` de semáforo siempre tiene efecto (incrementa o despierta); el de condición **se pierde si no hay nadie**. El semáforo desbloquea un proceso arbitrario (salvo que sea fuerte); la condición, al primero de la cola (FIFO). Y el desbloqueado por un semáforo puede seguir inmediatamente; el desbloqueado por una condición tiene que esperar a que el señalizador libere o deje el monitor. Ejemplo de por qué importa que `signal` no tenga memoria: Guía 3 ej. 1, `antesydespues(){antes; signal(permiso); despues}` / `importante(){wait(permiso); importante}`. Si el `signal` llega antes que el `wait`, se pierde y el thread de `importante` queda bloqueado para siempre, **incluso con Hoare**.
 
 **P:** Después de un `signal(c)` hay dos procesos que pueden seguir. ¿Qué pasa con el lock? Contame Hoare.
-**R:** Hoare (IRR, `E < S < W`): el lock pasa **directamente** al despertado W, que corre ya mismo. El señalizador S queda suspendido en la cola de urgentes, que tiene prioridad sobre la cola de entrada E (p. 53: "quien ejecuta signal se agrega al inicio de la cola de espera por el mutex"). Cuando W sale del monitor (o hace otro `wait`), el lock vuelve a S, y recién cuando no quedan W ni S entra alguien de E. Intuición (p. 51): S acaba de hacer verdadera la condición y nadie más corre en el medio, así que W **tiene certeza** de que sigue valiendo y alcanza con `if`. Si la cola de `c` está vacía, el `signal` no hace nada y S simplemente sigue.
+**R:** Hoare (IRR, `E < S < W`): el lock pasa **directamente** al despertado W, que corre ya mismo. El señalizador S queda suspendido en la cola de urgentes, que tiene prioridad sobre la cola de entrada E (p. 40: "quien ejecuta signal se agrega al inicio de la cola de espera por el mutex"). Cuando W sale del monitor (o hace otro `wait`), el lock vuelve a S, y recién cuando no quedan W ni S entra alguien de E. Intuición (p. 38): S acaba de hacer verdadera la condición y nadie más corre en el medio, así que W **tiene certeza** de que sigue valiendo y alcanza con `if`. Si la cola de `c` está vacía, el `signal` no hace nada y S simplemente sigue.
 
 **P:** ¿Y en Mesa?
-**R:** Mesa (`E = W < S`): S **sigue corriendo** con el lock; W sale de la cola de `c` y pasa a la **cola de entrada**, donde compite en igualdad con los E (pp. 54–55). Entre el `signal` y el momento en que W vuelve a correr pueden pasar dos cosas: (1) S sigue modificando el estado después del `signal` (p. 56), y (2) cualquier E puede ganar el lock antes que W y cambiar el estado. Entonces, cuando W corre, la condición por la que lo despertaron **puede ya no valer** (p. 57). Por eso `if` → `while`: hay que reevaluar.
+**R:** Mesa (`E = W < S`): S **sigue corriendo** con el lock; W sale de la cola de `c` y pasa a la **cola de entrada**, donde compite en igualdad con los E (pp. 41–42). Entre el `signal` y el momento en que W vuelve a correr pueden pasar dos cosas: (1) S sigue modificando el estado después del `signal` (p. 42), y (2) cualquier E puede ganar el lock antes que W y cambiar el estado. Entonces, cuando W corre, la condición por la que lo despertaron **puede ya no valer** (p. 42). Por eso `if` → `while`: hay que reevaluar.
 
 **P:** Dame un escenario concreto donde Mesa con `if` rompa el semáforo.
-**R:** Semáforo de p. 35 (con `if`) bajo Mesa. Estado `sv = 0`, `p` dormido en `noCero`.
+**R:** Semáforo de p. 29 (con `if`) bajo Mesa. Estado `sv = 0`, `p` dormido en `noCero`.
 1. `q` hace `signal()`: `sv = 1`, `signal(noCero)` → `p` pasa a la cola de entrada. `q` sale.
 2. Antes de que `p` recupere el lock, entra `r` con `wait()`: `sv == 1`, no espera, `sv--` → `sv = 0`. Sale.
 3. `p` recupera el lock y sigue **después** del `wait` (no reevalúa el `if`): `sv--` → `sv = -1`.
 Se violó el invariante `sv >= 0`: `p` y `r` pasaron los dos con un solo `signal`. Con `while`, en el paso 3 `p` ve `sv == 0` y vuelve a dormir. Bajo Hoare el paso 2 no puede ocurrir: en el paso 1 `p` corre inmediatamente (`sv = 0`), y `r` (que está en E) recién entra después de `p` y de `q`.
 
 **P:** Con el `while` el semáforo Mesa ya es correcto. ¿Es fair?
-**R:** No (pp. 60–63). Es safe, pero `p` puede perder la carrera contra un recién llegado una y otra vez: cada vez que lo despiertan, otro E le gana el lock, se lleva el permiso, y `p` rechequea y vuelve a dormir. **Inanición**. Arreglo de p. 64: el que hace `signal` **no incrementa `sv` si hay alguien esperando** (`empty(noCero)`), le pasa el permiso "lógicamente" al despertado. El despertado no decrementa, ya es suyo. Como el permiso nunca queda en `sv`, nadie lo puede robar, y ahí el `if` vuelve a ser correcto incluso en Mesa. (Fuera de las slides: si hubiera spurious wakeups ese `if` se rompería; en Java habría que contar "permisos entregados" y esperar con `while` sobre eso.)
+**R:** No (pp. 43–46). Es safe, pero `p` puede perder la carrera contra un recién llegado una y otra vez: cada vez que lo despiertan, otro E le gana el lock, se lleva el permiso, y `p` rechequea y vuelve a dormir. **Inanición**. Arreglo de p. 47: el que hace `signal` **no incrementa `sv` si hay alguien esperando** (`empty(noCero)`), le pasa el permiso "lógicamente" al despertado. El despertado no decrementa, ya es suyo. Como el permiso nunca queda en `sv`, nadie lo puede robar, y ahí el `if` vuelve a ser correcto incluso en Mesa. (Fuera de las slides: si hubiera spurious wakeups ese `if` se rompería; en Java habría que contar "permisos entregados" y esperar con `while` sobre eso.)
 
 **P:** ¿Por qué Mesa, si es más difícil de programar, es la que usan todos?
-**R:** (p. 61) Semántica más simple: no requiere el traspaso atómico del lock entre procesos. Y es compatible con políticas de scheduling (por ejemplo, prioridades). El apunte agrega que IRR "es carísimo" (colas distintas para E, S y W y un mutex perfectamente justo) y que Mesa sale *sola* al construir un monitor con semáforos comunes: en MonitorCasero, `avisar()` hace `release` del semáforo privado pero el mutex sigue en manos de quien avisó.
+**R:** (p. 44) Semántica más simple: no requiere el traspaso atómico del lock entre procesos. Y es compatible con políticas de scheduling (por ejemplo, prioridades). El apunte agrega que IRR "es carísimo" (colas distintas para E, S y W y un mutex perfectamente justo) y que Mesa sale *sola* al construir un monitor con semáforos comunes: en MonitorCasero, `avisar()` hace `release` del semáforo privado pero el mutex sigue en manos de quien avisó.
 
 **P:** ¿Y por qué el `signal` "como última instrucción"? ¿Qué pasa si no está al final?
-**R:** La primera versión de la teórica (pp. 23–27) asume que `signal` es lo último que hace el proceso: sale y le pasa el lock al despertado. Con la implementación ingenua de `signalC` (p. 30: pasa a `q` a `ready` y nada más), si el señalizador sigue ejecutando, quedan **dos procesos adentro**: se viola la exclusión mutua. Por eso hace falta una disciplina (p. 47). Si `signal` es la última instrucción, Hoare y Mesa se comportan casi igual del lado del señalizador (no le queda nada por hacer), pero en Mesa **igual** puede colarse un E antes que el despertado, así que el `while` sigue haciendo falta. Detalle de p. 44: en `leer` del buffer de 1 el `signal(hayEspacio)` va antes del `return res`; no hay problema porque `res` es local y no se tocan variables compartidas.
+**R:** La primera versión de la teórica (pp. 21–23) asume que `signal` es lo último que hace el proceso: sale y le pasa el lock al despertado. Con la implementación ingenua de `signalC` (p. 26: pasa a `q` a `ready` y nada más), si el señalizador sigue ejecutando, quedan **dos procesos adentro**: se viola la exclusión mutua. Por eso hace falta una disciplina (p. 37). Si `signal` es la última instrucción, Hoare y Mesa se comportan casi igual del lado del señalizador (no le queda nada por hacer), pero en Mesa **igual** puede colarse un E antes que el despertado, así que el `while` sigue haciendo falta. Detalle de p. 35: en `leer` del buffer de 1 el `signal(hayEspacio)` va antes del `return res`; no hay problema porque `res` es local y no se tocan variables compartidas.
 
 **P:** ¿Qué pasa con `signalAll` en Hoare?
 **R:** (Fuera de las slides: el monitor original de Hoare no tiene broadcast; `signalAll` es típico de Mesa.) Si lo definís en Hoare, los despertados corren uno por uno antes que cualquier E (el apunte, sección 6, lo usa así en la barrera: "nadie nuevo entra hasta que termine toda la cadena de despertados"). Pero solo el **primero** tiene garantizado que la condición vale justo al `signal`: el primero que corre puede cambiar el estado y dejar al segundo sin lo que esperaba. Entonces, salvo que todos esperen algo que ninguno de ellos invalida (como el cambio de fase de la barrera), con `signalAll` necesitás `while` incluso en Hoare. En Mesa, `signalAll` mueve a todos a la cola de entrada y compiten con los E; cada uno rechequea su `while`.
 
 **P:** Buffer de capacidad N. ¿Puedo optimizar y hacer `if (cant == 1) signal(conDato)`, señalizando solo en la transición de vacío a no vacío?
-**R:** En Mesa **no**: lost wake-up (pp. 69–70). Escenario: buffer vacío, consumidores `C1` y `C2` dormidos en `conDato`.
+**R:** En Mesa **no**: lost wake-up (pp. 52–53). Escenario: buffer vacío, consumidores `C1` y `C2` dormidos en `conDato`.
 1. `P1` escribe: `cant = 1` → `signal(conDato)` → `C1` a la cola de entrada.
 2. `P2` gana el lock antes que `C1`: `cant = 2`, como `cant != 1` **no señaliza**.
 3. `C1` corre: consume, `cant = 1`.
@@ -459,19 +459,19 @@ Se violó el invariante `sv >= 0`: `p` y `r` pasaron los dos con un solo `signal
 Regla de la slide: en Mesa, **señalizá siempre que cambia el estado**, no en una transición puntual. (En Hoare, en el paso 1 `C1` consume inmediatamente y `cant` vuelve a 0, así que la próxima escritura vuelve a ser la transición 0→1 y señaliza; razonamiento fuera de las slides.)
 
 **P:** Lectores/escritores con una sola condición: ¿por qué `signalAll` y no `signal`?
-**R:** (pp. 73–75) En la cola única `cond` esperan lectores (esperan `!writer`) y escritores (esperan `!writer && readers == 0`). Un `signal` despierta al primero sin saber qué espera: "una notificación para un escritor podría despertar a un lector (o viceversa)". Además, cuando termina un escritor, **todos** los lectores en espera podrían entrar juntos; con `signal` entra uno solo y el resto queda dormido aunque podría leer. Con `signalAll` todos rechequean su `while` y pasa el que corresponde. Versión con dos condiciones (pp. 76–77): `readOk`/`writeOk`. El lector que entra hace `signal(readOk)` **en cascada** (cada lector despierta al siguiente), y `endWrite` elige a quién despertar. Con `empty(readOk)` se implementa prioridad a lectores (p. 78): si hay lectores esperando, se despierta a ellos; si no, `signal(writeOk)`.
+**R:** (pp. 56–57) En la cola única `cond` esperan lectores (esperan `!writer`) y escritores (esperan `!writer && readers == 0`). Un `signal` despierta al primero sin saber qué espera: "una notificación para un escritor podría despertar a un lector (o viceversa)". Además, cuando termina un escritor, **todos** los lectores en espera podrían entrar juntos; con `signal` entra uno solo y el resto queda dormido aunque podría leer. Con `signalAll` todos rechequean su `while` y pasa el que corresponde. Versión con dos condiciones (pp. 58–59): `readOk`/`writeOk`. El lector que entra hace `signal(readOk)` **en cascada** (cada lector despierta al siguiente), y `endWrite` elige a quién despertar. Con `empty(readOk)` se implementa prioridad a lectores (p. 60): si hay lectores esperando, se despierta a ellos; si no, `signal(writeOk)`.
 
 **P:** ¿Y en Java cómo es?
-**R:** Opción 1 (pp. 80–81): métodos `synchronized` + `wait()/notify()/notifyAll()`. Hay **una sola condición anónima por objeto**, y `notify` despierta a uno cualquiera. Es Mesa, y además hay spurious wakeups, así que va `while`. `wait` fuera de `synchronized` da `IllegalMonitorStateException` (necesita el lock tomado para soltarlo). `synchronized` es **reentrante** (MonitorCasero no). Opción 2 (pp. 82–83): `ReentrantLock` + `lock.newCondition()` (varias condiciones con nombre) + `await/signal/signalAll`, con `unlock()` **en un `finally`**. Con una sola cola, `notify` puede gastarse en el que no era: "despertar perdido por multiplexado" (apunte, CoDep: la secretaria esperaba `hayLlegada`, el `notify` despertó a un estudiante que esperaba su ticket, que volvió a dormir, y la secretaria siguió dormida). Con una sola cola, o `notifyAll` siempre, o varias `Condition`.
+**R:** Opción 1 (pp. 62–63): métodos `synchronized` + `wait()/notify()/notifyAll()`. Hay **una sola condición anónima por objeto**, y `notify` despierta a uno cualquiera. Es Mesa, y además hay spurious wakeups, así que va `while`. `wait` fuera de `synchronized` da `IllegalMonitorStateException` (necesita el lock tomado para soltarlo). `synchronized` es **reentrante** (MonitorCasero no). Opción 2 (pp. 64–65): `ReentrantLock` + `lock.newCondition()` (varias condiciones con nombre) + `await/signal/signalAll`, con `unlock()` **en un `finally`**. Con una sola cola, `notify` puede gastarse en el que no era: "despertar perdido por multiplexado" (apunte, CoDep: la secretaria esperaba `hayLlegada`, el `notify` despertó a un estudiante que esperaba su ticket, que volvió a dormir, y la secretaria siguió dormida). Con una sola cola, o `notifyAll` siempre, o varias `Condition`.
 
 **P:** ¿Cuándo alcanza `notify`/`signal` y cuándo hace falta `signalAll`?
 **R:** `signal` alcanza si **todos los que esperan en esa cola son intercambiables** (cualquiera puede aprovechar el cambio) y el cambio habilita a uno solo: workers del thread pool, `tomar()` de un recurso (Guía 3 ej. 10a). Hace falta `signalAll` si en la misma cola esperan cosas distintas (RW con una condición, CoDep con `synchronized`), si el cambio habilita a varios (barrera, promesa resuelta) o si cada uno espera una condición propia (tickets: `while (llamando != miTicket)`).
 
 **P:** ¿Semáforos y monitores son equivalentes en poder expresivo?
-**R:** Sí, cada uno se implementa con el otro. Semáforo con monitor: pp. 32–39 (y el diagrama de estados de pp. 36–39 muestra que la operación del monitor es **un solo paso atómico**, por eso el diagrama queda compacto y no existe el estado `(p2: Sem.signal, q2: Sem.signal)`). Monitor con semáforos: MonitorCasero (mutex + cola de semáforos privados, uno por thread). La clave de "privados" es que, si fuera un único semáforo contador compartido, el `release` de `avisar()` lo podría tomar cualquiera, incluso un recién llegado. Lo que da el monitor no es poder, es **disciplina** (como `if/while` frente a `goto`). Implementar **Hoare** con semáforos requiere además un semáforo `urgente` donde el señalizador se duerme y un contador de urgentes que se revisa al salir (fuera de las slides; es la construcción del paper de Hoare).
+**R:** Sí, cada uno se implementa con el otro. Semáforo con monitor: pp. 28–33 (y el diagrama de estados de pp. 30–33 muestra que la operación del monitor es **un solo paso atómico**, por eso el diagrama queda compacto y no existe el estado `(p2: Sem.signal, q2: Sem.signal)`). Monitor con semáforos: MonitorCasero (mutex + cola de semáforos privados, uno por thread). La clave de "privados" es que, si fuera un único semáforo contador compartido, el `release` de `avisar()` lo podría tomar cualquiera, incluso un recién llegado. Lo que da el monitor no es poder, es **disciplina** (como `if/while` frente a `goto`). Implementar **Hoare** con semáforos requiere además un semáforo `urgente` donde el señalizador se duerme y un contador de urgentes que se revisa al salir (fuera de las slides; es la construcción del paper de Hoare).
 
 **P:** ¿Hay algo que con monitor sea fácil y con semáforos no?
-**R:** Las condiciones compuestas atómicas. Mostrador/fumadores del apunte (sección 10): con un semáforo por elemento, el "Fotocopiadora" puede hacer `soborno.acquire()` y llevarse un permiso que no le sirve, dejando al "Cartuchera" bloqueado para siempre. Un semáforo solo prueba su propio contador; no puede preguntar atómicamente "¿están estos dos a la vez?". En un monitor es `while (!(presente[a] && presente[b])) wait(hayAlgo)`. Invariante: siempre hay 0 o 2 elementos presentes. Lo mismo pasa con los filósofos (pp. 71–72): `takeForks(i)` espera `forks[i] == 2` y toma los dos tenedores juntos, así que no hay deadlock por "tengo uno y espero el otro".
+**R:** Las condiciones compuestas atómicas. Mostrador/fumadores del apunte (sección 10): con un semáforo por elemento, el "Fotocopiadora" puede hacer `soborno.acquire()` y llevarse un permiso que no le sirve, dejando al "Cartuchera" bloqueado para siempre. Un semáforo solo prueba su propio contador; no puede preguntar atómicamente "¿están estos dos a la vez?". En un monitor es `while (!(presente[a] && presente[b])) wait(hayAlgo)`. Invariante: siempre hay 0 o 2 elementos presentes. Lo mismo pasa con los filósofos (pp. 54–55): `takeForks(i)` espera `forks[i] == 2` y toma los dos tenedores juntos, así que no hay deadlock por "tengo uno y espero el otro".
 
 ### Variaciones de problemas de la cursada
 - **Barrera reutilizable** (Guía 3 ej. 3, apunte 5.2): `miFase = fase; count++; if (count == n) { count = 0; fase++; signalAll } else while (fase == miFase) wait`. La `fase` reemplaza al segundo molinete de la versión con semáforos. *Variación:* "¿y con Hoare?" → el apunte muestra que con IRR alcanza `if` y hasta se podría prescindir de `fase`, porque ningún thread nuevo entra hasta que corre toda la cadena de despertados. *Variación:* esperar sobre `count < n` en vez de la fase → con Mesa los despertados ven el contador reseteado y se vuelven a dormir (Guía 3 ej. 3b).
@@ -493,7 +493,7 @@ Regla de la slide: en Mesa, **señalizá siempre que cambia el estado**, no en u
 - Confundir "un monitor" con "todo atómico": dos monitores distintos se entrelazan libremente. Llamar de un monitor a otro puede dar deadlock por esperas cruzadas, y un `wait` adentro de la llamada anidada solo suelta el lock del monitor interno (fuera de las slides).
 
 ### Conexiones con otros temas
-- **Semáforos (tema 2):** se implementan mutuamente (semáforo con monitor pp. 32–39; MonitorCasero con semáforos). El molinete y el interruptor de luz de RW/Saldungaray se vuelven condiciones booleanas legibles. El "semáforo fuerte vs débil" (barging) es el mismo problema de fairness que el de E vs W en Mesa.
+- **Semáforos (tema 2):** se implementan mutuamente (semáforo con monitor pp. 28–33; MonitorCasero con semáforos). El molinete y el interruptor de luz de RW/Saldungaray se vuelven condiciones booleanas legibles. El "semáforo fuerte vs débil" (barging) es el mismo problema de fairness que el de E vs W en Mesa.
 - **Estructuras concurrentes (temas 4–5):** listas con lock grueso son "un monitor" (`synchronized add/remove`). La cola síncrona del tema 5 se implementa con `Lock` + una `Condition` y `signalAll`, y la slide nombra el costo de tener una sola condición (despierta a productores y consumidores) y el de tener varias (bloquear toda la estructura).
 - **STM / mensajes / actores:** `retry` de STM cumple el rol de `wait` sin `signal` explícito (se re-ejecuta cuando cambia algo leído; fuera de las slides de este tema). En la tabla comparativa de la teórica 08-actores, monitores y condiciones son la sincronización del modelo de **memoria compartida**; un actor que procesa un mensaje por vez sobre estado aislado se parece a un monitor "con una cola de entrada de mensajes".
 
@@ -501,18 +501,18 @@ Regla de la slide: en Mesa, **señalizá siempre que cambia el estado**, no en u
 ---
 
 ## 4. Estructuras concurrentes: listas, colas y pilas (con y sin locks)
-> Teórica: `teoricas/primer-parcial/04-Listas.pdf` · slides clave: pp. 2–29 (safety/liveness: consistencia secuencial, linealizabilidad, puntos de linealización, progreso), 30–40 (lista gruesa), 41–72 (fina / hand-over-hand), 73–87 (optimista), 88–104 (lazy), 105–131 (lock-free con `AtomicMarkableReference`)
-> Teórica: `teoricas/primer-parcial/05-colas.pdf` · slides clave: pp. 2–6 (pools: acotado/no acotado, parcial/total/síncrono), 7–30 (cola acotada con dos locks), 31–34 (no acotada total), 35–52 (cola lock-free / Michael-Scott con *helping*), 53–69 (reciclaje de nodos, ABA, `AtomicStampedReference`), 70–81 (cola síncrona, estructuras duales), 82–95 (pila lock-free + backoff), 96–118 (eliminación, `LockFreeExchanger`, `EliminationBackoffStack`)
+> Teórica: `teoricas/primer-parcial/04-Listas.pdf` · slides clave: pp. 2–22 (safety/liveness: consistencia secuencial, linealizabilidad, puntos de linealización, progreso), 23–29 (lista gruesa), 30–57 (fina / hand-over-hand), 58–72 (optimista), 73–88 (lazy), 89–110 (lock-free con `AtomicMarkableReference`)
+> Teórica: `teoricas/primer-parcial/05-colas.pdf` · slides clave: pp. 2–6 (pools: acotado/no acotado, parcial/total/síncrono), 7–28 (cola acotada con dos locks), 29–32 (no acotada total), 33–50 (cola lock-free / Michael-Scott con *helping*), 51–67 (reciclaje de nodos, ABA, `AtomicStampedReference`), 68–79 (cola síncrona, estructuras duales), 80–93 (pila lock-free + backoff), 94–112 (eliminación, `LockFreeExchanger`, `EliminationBackoffStack`)
 
 ### La idea, como la dirías en voz alta
 Un objeto secuencial se especifica con pre y postcondiciones: importa el estado *entre* llamadas, nunca el de adentro. En concurrencia eso se rompe porque las llamadas duran un intervalo y se superponen, así que una llamada puede ver efectos a medio hacer de otra. Por eso hay que decir dos cosas de un objeto concurrente: **qué resultados son correctos** (safety: linealizabilidad, que pide que cada operación parezca ocurrir de golpe en un instante dentro de su intervalo) y **qué garantía de avance da** (liveness: deadlock-free / starvation-free si usa locks, lock-free / wait-free si no). La teórica arma un mismo conjunto (lista ordenada con centinelas) cinco veces, cada vez con menos locks: gruesa, fina, optimista, lazy y lock-free. Cada versión arregla un costo de la anterior y aparece un problema nuevo que hay que resolver con otra idea (validar, marcar, juntar marca y puntero en una sola unidad atómica). Con colas y pilas pasa lo mismo: dos locks separados para las dos puntas, después CAS con *helping* (Michael-Scott), y al final los problemas de memoria (ABA) y de contención (backoff, eliminación).
 
 ### Conceptos que tenés que poder definir con tus palabras
-- **Consistencia secuencial** — existe un orden secuencial de todas las llamadas que respeta el *program order* de cada thread y la especificación secuencial. No mira el tiempo real entre threads distintos. **No es composicional** (ejemplo de las dos colas `p` y `q`, slide 23).
+- **Consistencia secuencial** — existe un orden secuencial de todas las llamadas que respeta el *program order* de cada thread y la especificación secuencial. No mira el tiempo real entre threads distintos. **No es composicional** (ejemplo de las dos colas `p` y `q`, slide 16).
 - **Linealizabilidad** — cada llamada parece tener efecto instantáneo en algún punto entre su invocación y su respuesta. Equivale a: existe un orden secuencial válido que **respeta el orden de tiempo real** (si A terminó antes de que empezara B, A va antes). Es más fuerte que SC (toda historia linealizable es SC, no al revés) y **es composicional**: por eso es la que se pide a estructuras de datos.
-- **Punto de linealización (PL)** — el instante en que la operación "tiene efecto". Con locks: cualquier momento dentro de la sección crítica (típicamente la escritura que modifica). Sin locks: típicamente un CAS exitoso, o la lectura que decide el resultado. **Puede depender del caso** (exitosa / inexitosa) y **puede no ser un paso propio** (el `contains` lazy que falla, slides 96–103).
+- **Punto de linealización (PL)** — el instante en que la operación "tiene efecto". Con locks: cualquier momento dentro de la sección crítica (típicamente la escritura que modifica). Sin locks: típicamente un CAS exitoso, o la lectura que decide el resultado. **Puede depender del caso** (exitosa / inexitosa) y **puede no ser un paso propio** (el `contains` lazy que falla, slides 81–87).
 - **Función de abstracción** — qué conjunto abstracto representa el estado concreto. "Un elemento está si está en un nodo alcanzable desde head (no centinela)"; en lazy y lock-free se agrega "**y no está marcado**". Es lo que usás para justificar los PL: el PL de una modificación es el paso donde cambia el valor abstracto.
-- **Consistencia en reposo (quiescent)** — sólo la nombra la slide 3 como "consistencia débil". (Fuera de las slides: las operaciones separadas por un período sin llamadas pendientes tienen que verse en ese orden; las que se solapan pueden reordenarse libremente.)
+- **Consistencia en reposo (quiescent)** — sólo la nombra la slide 2 como "consistencia débil". (Fuera de las slides: las operaciones separadas por un período sin llamadas pendientes tienen que verse en ese orden; las que se solapan pueden reordenarse libremente.)
 - **Deadlock-free** — *alguna* llamada termina (progreso global mínimo), asumiendo scheduler fair y que los procesos con llamadas pendientes siguen ejecutando. Bloqueante.
 - **Starvation-free** — *toda* llamada termina, mismas hipótesis. Bloqueante. Con locks, lo mejor que podés pedir, y sólo si los locks son fair.
 - **Lock-free** — siempre *alguna* llamada pendiente termina en finitos pasos, **aunque otros procesos se demoren o se mueran**. No bloqueante. Admite inanición individual.
@@ -632,7 +632,7 @@ Node tryPop() throws EmptyException {
 **R:** Al hacer `curr.marked = true`. La función de abstracción dice "alcanzable **y no marcado**": desde que se marca, el elemento ya no está en el conjunto (un `contains` concurrente devuelve `false`) aunque el nodo siga enganchado. Desenganchar después no cambia el valor abstracto, es limpieza. Si linealizaras en el desenganche, un `contains` entre marcar y desenganchar devolvería `false` antes de tu PL, mientras el elemento todavía "estaba". Eso es inconsistente.
 
 **P:** ¿Y el `contains` lazy que devuelve `false` porque encontró el nodo marcado? ¿PL en la lectura de la marca?
-**R:** No siempre. Mientras A estaba parado en el nodo viejo `a` (marcado, quizás ya desenganchado), otro thread pudo hacer `add(a)` y enganchar un nodo nuevo con clave `a` en la parte alcanzable. Cuando A lee la marca, `a` **sí** está en el conjunto, y linealizar ahí sería decir "no está" cuando está. El PL se pone **justo antes** del `add(a)` concurrente (o en la lectura de la marca si no hubo tal add). Está dentro del intervalo de A y en ese instante `a` no pertenecía. Moraleja de la slide 103: el PL lo determina el orden global de eventos y puede no ser un paso del propio proceso.
+**R:** No siempre. Mientras A estaba parado en el nodo viejo `a` (marcado, quizás ya desenganchado), otro thread pudo hacer `add(a)` y enganchar un nodo nuevo con clave `a` en la parte alcanzable. Cuando A lee la marca, `a` **sí** está en el conjunto, y linealizar ahí sería decir "no está" cuando está. El PL se pone **justo antes** del `add(a)` concurrente (o en la lectura de la marca si no hubo tal add). Está dentro del intervalo de A y en ese instante `a` no pertenecía. Moraleja de la slide 87: el PL lo determina el orden global de eventos y puede no ser un paso del propio proceso.
 
 **P:** Hablame de progreso. ¿Qué garantiza cada versión de la lista?
 **R:** Gruesa: deadlock-free; starvation-free si el lock es fair. Fina: deadlock-free porque todos toman locks en el mismo orden total (de head siguiendo `next`), y starvation-free si los locks son fair (el que espera en head eventualmente entra, y los locks de adelante se liberan). Optimista: deadlock-free (locks en orden creciente) pero **no** starvation-free aunque los locks sean fair: la validación puede fallar siempre. Lazy: `add`/`remove` igual que la optimista; `contains` wait-free. Lock-free: `add`/`remove` lock-free; `contains` wait-free (sin CAS ni reintentos, termina en a lo sumo la longitud física de la lista).
@@ -647,7 +647,7 @@ Node tryPop() throws EmptyException {
 **R:** No. Lock-free es una propiedad de progreso, no de qué primitivas uso. Un spin-lock hecho con `while(!flag.compareAndSet(false,true));` es un lock: si el que lo ganó se duerme adentro, nadie avanza. Es bloqueante. Lo que hace lock-free a la lista o a la cola es el argumento "si mi CAS falló, es porque el CAS de otro tuvo éxito, así que hubo progreso", y que nunca hay que esperar a que otro termine (si encuentro algo a medias, lo termino yo: helping).
 
 **P:** Volvamos a la lista fina. ¿Por qué hace falta tomar el lock de `curr` además del de `pred` para borrar?
-**R:** Por el escenario de las slides 50–56. Con `a → b → c → d`, T1 borra `b` bloqueando sólo `a`, y T2 borra `c` bloqueando sólo `b`. T1 hace `a.next = c` y T2 hace `b.next = d`. Pero `b` ya no está en la lista, y `c` queda alcanzable desde `a`: el borrado de T2 se pierde. Si para borrar `curr` tenés que tener también su lock, entonces mientras vos tenés `curr` nadie puede usarlo como `pred` para borrar el sucesor. Y el recorrido tiene que ser hand-over-hand (tomo el siguiente antes de soltar el anterior) para que nunca haya un instante sin lock donde la ventana cambie.
+**R:** Por el escenario de las slides 39–45. Con `a → b → c → d`, T1 borra `b` bloqueando sólo `a`, y T2 borra `c` bloqueando sólo `b`. T1 hace `a.next = c` y T2 hace `b.next = d`. Pero `b` ya no está en la lista, y `c` queda alcanzable desde `a`: el borrado de T2 se pierde. Si para borrar `curr` tenés que tener también su lock, entonces mientras vos tenés `curr` nadie puede usarlo como `pred` para borrar el sucesor. Y el recorrido tiene que ser hand-over-hand (tomo el siguiente antes de soltar el anterior) para que nunca haya un instante sin lock donde la ventana cambie.
 
 **P:** ¿Y si un método toma los locks en el orden inverso (`curr` antes que `pred`)?
 **R:** Deadlock. T1 (`add(b)` en ventana `a,c`) toma `c`. T2 (`remove(c)`, ventana `a,c`) toma `a`. T1 espera `a` y T2 espera `c`: espera circular. El argumento de ausencia de deadlock era "todos toman en orden de lista". Basta con que un método lo rompa (guía 4 ej 4b).
@@ -656,7 +656,7 @@ Node tryPop() throws EmptyException {
 **R:** No alcanza. Un nodo desenganchado **no cambia su `next`** (eso es justamente lo que hace seguro recorrer sin locks). Entonces `pred` puede haber sido borrado por otro y seguir teniendo `pred.next == curr`. Si inserto `b` entre ese `pred` fantasma y `curr`, el `add` devuelve `true` pero `b` no es alcanzable: se perdió. Por eso hay que verificar que `pred` sea alcanzable desde head. La lazy evita el segundo recorrido con el invariante "todo nodo no marcado es alcanzable" (se marca antes de desenganchar, con los locks tomados), así que `!pred.marked` reemplaza el recorrido.
 
 **P:** En la lock-free, ¿por qué no basta con hacer CAS sobre `next` y listo? ¿Y por qué no marca y `next` como campos separados?
-**R:** CAS sólo sobre `next` reproduce el bug de la fina ("Déjà-vu", slide 114): A hace CAS de `a.next` de `b` a `c` y B hace CAS de `b.next` de `c` a `d`. Los dos CAS tienen éxito porque tocan campos distintos, y se pierde el borrado de `c`. Con un campo `marked` aparte, entre leer la marca y hacer el CAS sobre `next` otro puede marcar el nodo, y vuelve el problema. Por eso `AtomicMarkableReference`: marca y `next` son **una unidad**, y el CAS de B sobre `b.next` con `expectedMark=false` **falla** si `b` ya fue marcado. El remove se hace en dos pasos (marcar = PL; desenganchar = limpieza, que si falla la hace `find()` de otro).
+**R:** CAS sólo sobre `next` reproduce el bug de la fina ("Déjà-vu", slide 95): A hace CAS de `a.next` de `b` a `c` y B hace CAS de `b.next` de `c` a `d`. Los dos CAS tienen éxito porque tocan campos distintos, y se pierde el borrado de `c`. Con un campo `marked` aparte, entre leer la marca y hacer el CAS sobre `next` otro puede marcar el nodo, y vuelve el problema. Por eso `AtomicMarkableReference`: marca y `next` son **una unidad**, y el CAS de B sobre `b.next` con `expectedMark=false` **falla** si `b` ya fue marcado. El remove se hace en dos pasos (marcar = PL; desenganchar = limpieza, que si falla la hace `find()` de otro).
 
 **P:** Pasemos a colas. En la cola acotada con `enqLock` y `deqLock`, ¿por qué el que desencola tiene que tomar `enqLock` para hacer `signalAll` a los productores?
 **R:** Para evitar el lost wakeup. El productor ve la cola llena en dos pasos: lee `size == capacity` y después hace `await` en `notFullCondition`, todo con `enqLock` tomado. Si el consumidor pudiera señalar sin `enqLock`, el signal podría caer entre esos dos pasos: nadie está esperando todavía, el aviso se pierde y el productor se duerme con lugar libre. Como el consumidor necesita `enqLock`, que el productor sólo suelta al entrar al `await`, el signal llega después. Además sólo despierta en las transiciones "estaba llena" / "estaba vacía", y el `await` va en un `while` (semántica Mesa: al despertar hay que re-chequear).
@@ -699,7 +699,7 @@ Node tryPop() throws EmptyException {
 - Decir que el ABA es un problema de Java: con GC no aparece; es del reciclado manual de memoria.
 - En la cola acotada, olvidar que `size` lo usa sólo el productor y que puede ser −1 transitoriamente sin romper nada.
 - `contains` optimista sí toma locks (y valida); el wait-free es el de lazy y lock-free.
-- Errata de las slides: la slide 104 se titula "Sincronización Optimista: Características" pero habla de la lazy; la 87 dice "los deadlocks se toman en orden creciente" (son los locks).
+- Errata de las slides: la slide 88 se titula "Sincronización Optimista: Características" pero habla de la lazy; la 87 dice "los deadlocks se toman en orden creciente" (son los locks).
 
 ### Conexiones con otros temas
 - **Monitores (sección de monitores):** la cola acotada es un productor/consumidor con dos locks y dos condiciones. `while` + `await` es semántica Mesa, y el lost wakeup se evita igual que en monitores (señalar con el lock tomado). La cola síncrona de la teórica es un monitor con una sola condición, con wake-ups espurios por mezclar productores y consumidores.
@@ -710,7 +710,7 @@ Node tryPop() throws EmptyException {
 ---
 
 ## 5. Memoria transaccional (STM)
-> Teórica: `teoricas/segundo-parcial/06-stm.pdf` · slides clave: pp. 2–8 (idea, ventajas, motivación con `transferir`, intuición del log), pp. 54–57 (por qué `IO` no alcanza: tipos `STM`/`TVar`/`atomically`), pp. 58–63 (contador, composicionalidad, cuentas), pp. 64–69 (`retry`, `check`, `orElse`), p. 70 (no hay IO adentro), pp. 71–80 (buffer, barbero, fumadores). Apunte de práctica `practicas/segundo-parcial/clase-05-apunte-stm.pdf`, §4 (cómo se ejecuta una transacción, conflictos, `retry`) y §6 (carrera con el deadlock, lista enlazada: progreso y composición).
+> Teórica: `teoricas/segundo-parcial/06-stm.pdf` · slides clave: pp. 2–6 (idea, ventajas, motivación con `transferir`, intuición del log), pp. 40–41 (por qué `IO` no alcanza: tipos `STM`/`TVar`/`atomically`), pp. 42–47 (contador, composicionalidad, cuentas), pp. 48–52 (`retry`, `check`, `orElse`), p. 53 (no hay IO adentro), pp. 54–62 (buffer, barbero, fumadores). Apunte de práctica `practicas/segundo-parcial/clase-05-apunte-stm.pdf`, §4 (cómo se ejecuta una transacción, conflictos, `retry`) y §6 (carrera con el deadlock, lista enlazada: progreso y composición).
 
 ### La idea, como la dirías en voz alta
 Con locks, la correctitud depende de que el programador elija qué locks tomar y en qué orden, y eso no compone: si tengo `extraer` y `depositar` bien sincronizados, `transferir` hecho con esos dos o bien deja ver un estado intermedio (la plata no está en ninguna cuenta), o bien me obliga a tomar los dos locks desde afuera, y dos transferencias en sentido opuesto me dan deadlock. STM propone otra cosa: marco un bloque como atómico (`atomic { ... }`, en Haskell `atomically`) y el runtime garantiza que se ejecuta *como si* fuera de una sola vez (atomicidad) y sin ver ni ser visto a medias por otros (aislamiento). La implementación es **optimista**: la transacción corre sin bloquear a nadie, anota en un log local lo que lee (con el valor visto) y lo que quiere escribir; al final valida que lo leído no haya cambiado. Si valida, impacta todas sus escrituras juntas (ese es el punto de linealización); si no, tira el log y re-ejecuta desde el principio. Como una transacción puede correr varias veces, adentro no puede haber efectos irreversibles (IO): Haskell lo impone con tipos (`STM a` vs `IO a`). Para esperar una condición está `retry`: aborta y duerme al thread hasta que alguien commitee un cambio en alguna TVar que la transacción leyó.
@@ -720,7 +720,7 @@ Con locks, la correctitud depende de que el programador elija qué locks tomar y
 - **Aislamiento (isolation)** — la ejecución del bloque no se ve afectada por otros threads: es como si corriera solo. Juntos, atomicidad + aislamiento ≈ la A y la I de ACID (slide p. 2).
 - **Log / ejecución optimista** — cada transacción escribe en un borrador privado (read set con valores vistos, write set con valores nuevos). Si relee algo que escribió, ve su propio valor. Nada toca memoria hasta el commit.
 - **Validación y commit** — al terminar, se chequea que todas las TVars leídas sigan con el valor visto. Sí → se impactan las escrituras de una vez. No → **conflicto**: se descarta el log y se re-ejecuta *inmediatamente*. En el modelo del apunte, un conflicto existe solo porque **otra transacción commiteó**.
-- **`TVar a`** — variable transaccional. Solo se lee/escribe con `readTVar`/`writeTVar`, que devuelven `STM`, así que **solo** se pueden usar dentro de una transacción (a diferencia de `IORef`, que cualquiera puede tocar por afuera, slides pp. 54–55).
+- **`TVar a`** — variable transaccional. Solo se lee/escribe con `readTVar`/`writeTVar`, que devuelven `STM`, así que **solo** se pueden usar dentro de una transacción (a diferencia de `IORef`, que cualquiera puede tocar por afuera, slide 40).
 - **`STM a`** — una *receta* de transacción, que todavía no se ejecuta. Se puede combinar con otras recetas STM (`do`). **`atomically :: STM a -> IO a`** es el único puente a IO: la ejecuta atómicamente.
 - **`retry :: STM a`** — aborta la transacción (descarta el log, como un conflicto) pero **no** reintenta enseguida: duerme al thread hasta que otra transacción modifique alguna TVar del read set. Reemplaza al `while (!cond) wait()` de monitores, sin `signal`.
 - **`check :: Bool -> STM ()`** — `check b = if b then return () else retry`. La condición que le pasás es la que hace falta para *seguir*.
@@ -730,9 +730,9 @@ Con locks, la correctitud depende de que el programador elija qué locks tomar y
 
 ### Pseudocódigo que te pueden pedir
 
-**1) Transferir: locks vs STM (motivación de la teórica, pp. 4–8 y 62–63)**
+**1) Transferir: locks vs STM (motivación de la teórica, pp. 4–6 y 46–47)**
 ```
-// Con locks (Java, slide p. 5): transferir llama a métodos synchronized de dos objetos.
+// Con locks (Java, slide p. 4): transferir llama a métodos synchronized de dos objetos.
 // T1: a.transferir(b, 10)  -> tiene lock de a, pide lock de b
 // T2: b.transferir(a, 10)  -> tiene lock de b, pide lock de a     => DEADLOCK (espera circular)
 ```
@@ -758,7 +758,7 @@ transferir de en n = do       -- composición: dos recetas STM en una
 ```
 Las dos transferencias opuestas a la vez: ambas leen `a` y `b`, ambas escriben `a` y `b`. Commitea una; la otra, al validar, ve que `a` cambió → re-ejecuta con los valores nuevos. No hay espera circular porque nadie *retiene* nada mientras espera.
 
-**2) Esperar con `retry` (buffer de la teórica, p. 72) y el deadlock "lógico" del apunte**
+**2) Esperar con `retry` (buffer de la teórica, p. 54) y el deadlock "lógico" del apunte**
 ```haskell
 get :: TVar [a] -> STM a
 get b = do
@@ -807,7 +807,7 @@ filosofoMal izq der = forever $ do
 **R:** No (al menos no en el modelo de la materia). Es optimista: ejecuta sin bloquear, registrando lecturas (con el valor visto) y escrituras en un log local; las escrituras no tocan memoria. Al final valida que lo leído siga igual: si sí, impacta todo de una vez (punto de linealización); si no, descarta y re-ejecuta inmediatamente. Ejemplo del apunte: A y B hacen `incrementar` sobre 0; los dos leen 0; A commitea 1; B valida, ve que ya no es 0, re-ejecuta, lee 1, escribe 2. No se pierde ningún incremento.
 
 **P:** ¿Por qué no se puede hacer IO dentro de una transacción? ¿Es una convención o algo más?
-**R:** Porque una transacción puede ejecutarse varias veces (cada conflicto la re-ejecuta, cada `retry` la aborta) y el log solo sabe deshacer escrituras a TVars, no un `print` ni un misil lanzado. Si imprimieras adentro, el mensaje saldría una vez por intento, incluso en intentos que después se descartan. Además rompería el aislamiento: mostrarías un estado que quizá nunca se confirma. En Haskell no es convención: `print :: IO ()` no tipa en un `do` de `STM`, y `atomically` es la única puerta de STM a IO, no al revés. La teórica muestra por qué `atomic :: IO a -> IO a` no serviría: nada impide tocar una `IORef` por fuera de la transacción (pp. 54–55). Patrón correcto: calcular adentro, `return` del resultado, imprimir afuera.
+**R:** Porque una transacción puede ejecutarse varias veces (cada conflicto la re-ejecuta, cada `retry` la aborta) y el log solo sabe deshacer escrituras a TVars, no un `print` ni un misil lanzado. Si imprimieras adentro, el mensaje saldría una vez por intento, incluso en intentos que después se descartan. Además rompería el aislamiento: mostrarías un estado que quizá nunca se confirma. En Haskell no es convención: `print :: IO ()` no tipa en un `do` de `STM`, y `atomically` es la única puerta de STM a IO, no al revés. La teórica muestra por qué `atomic :: IO a -> IO a` no serviría: nada impide tocar una `IORef` por fuera de la transacción (p. 40). Patrón correcto: calcular adentro, `return` del resultado, imprimir afuera.
 
 **P:** ¿STM puede tener deadlock?
 **R:** Depende de qué llames deadlock. **Deadlock por locks (espera circular reteniendo recursos): no.** La transacción no retiene nada mientras corre ni mientras espera: un `retry` descarta el log y el thread duerme sin "tener" ninguna TVar. Por eso la slide dice "no introduce deadlocks" (p. 3) y el apunte "como no hay locks, no puede haber deadlock". **Pero sí puede haber un bloqueo permanente de todos (deadlock lógico/de condición)**: un conjunto de threads dormidos en `retry`, cada uno esperando un cambio que solo podría producir otro thread que también está dormido. Ejemplos concretos: (1) el de la carrera del apunte (avisar y esperar en la misma transacción: el aviso se descarta con el `retry`); (2) filósofos tomando cada tenedor en un `atomically` distinto (arriba): si implementás un lock *encima* de TVars y lo retenés entre transacciones, volvés a tener locks y vuelve la espera circular. STM elimina el deadlock que introduce el *mecanismo*, no el que introduce la *lógica* del programa.

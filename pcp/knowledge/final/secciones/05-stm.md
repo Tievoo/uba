@@ -1,5 +1,5 @@
 ## 5. Memoria transaccional (STM)
-> Teórica: `teoricas/segundo-parcial/06-stm.pdf` · slides clave: pp. 2–8 (idea, ventajas, motivación con `transferir`, intuición del log), pp. 54–57 (por qué `IO` no alcanza: tipos `STM`/`TVar`/`atomically`), pp. 58–63 (contador, composicionalidad, cuentas), pp. 64–69 (`retry`, `check`, `orElse`), p. 70 (no hay IO adentro), pp. 71–80 (buffer, barbero, fumadores). Apunte de práctica `practicas/segundo-parcial/clase-05-apunte-stm.pdf`, §4 (cómo se ejecuta una transacción, conflictos, `retry`) y §6 (carrera con el deadlock, lista enlazada: progreso y composición).
+> Teórica: `teoricas/segundo-parcial/06-stm.pdf` · slides clave: pp. 2–6 (idea, ventajas, motivación con `transferir`, intuición del log), pp. 40–41 (por qué `IO` no alcanza: tipos `STM`/`TVar`/`atomically`), pp. 42–47 (contador, composicionalidad, cuentas), pp. 48–52 (`retry`, `check`, `orElse`), p. 53 (no hay IO adentro), pp. 54–62 (buffer, barbero, fumadores). Apunte de práctica `practicas/segundo-parcial/clase-05-apunte-stm.pdf`, §4 (cómo se ejecuta una transacción, conflictos, `retry`) y §6 (carrera con el deadlock, lista enlazada: progreso y composición).
 
 ### La idea, como la dirías en voz alta
 Con locks, la correctitud depende de que el programador elija qué locks tomar y en qué orden, y eso no compone: si tengo `extraer` y `depositar` bien sincronizados, `transferir` hecho con esos dos o bien deja ver un estado intermedio (la plata no está en ninguna cuenta), o bien me obliga a tomar los dos locks desde afuera, y dos transferencias en sentido opuesto me dan deadlock. STM propone otra cosa: marco un bloque como atómico (`atomic { ... }`, en Haskell `atomically`) y el runtime garantiza que se ejecuta *como si* fuera de una sola vez (atomicidad) y sin ver ni ser visto a medias por otros (aislamiento). La implementación es **optimista**: la transacción corre sin bloquear a nadie, anota en un log local lo que lee (con el valor visto) y lo que quiere escribir; al final valida que lo leído no haya cambiado. Si valida, impacta todas sus escrituras juntas (ese es el punto de linealización); si no, tira el log y re-ejecuta desde el principio. Como una transacción puede correr varias veces, adentro no puede haber efectos irreversibles (IO): Haskell lo impone con tipos (`STM a` vs `IO a`). Para esperar una condición está `retry`: aborta y duerme al thread hasta que alguien commitee un cambio en alguna TVar que la transacción leyó.
@@ -9,7 +9,7 @@ Con locks, la correctitud depende de que el programador elija qué locks tomar y
 - **Aislamiento (isolation)** — la ejecución del bloque no se ve afectada por otros threads: es como si corriera solo. Juntos, atomicidad + aislamiento ≈ la A y la I de ACID (slide p. 2).
 - **Log / ejecución optimista** — cada transacción escribe en un borrador privado (read set con valores vistos, write set con valores nuevos). Si relee algo que escribió, ve su propio valor. Nada toca memoria hasta el commit.
 - **Validación y commit** — al terminar, se chequea que todas las TVars leídas sigan con el valor visto. Sí → se impactan las escrituras de una vez. No → **conflicto**: se descarta el log y se re-ejecuta *inmediatamente*. En el modelo del apunte, un conflicto existe solo porque **otra transacción commiteó**.
-- **`TVar a`** — variable transaccional. Solo se lee/escribe con `readTVar`/`writeTVar`, que devuelven `STM`, así que **solo** se pueden usar dentro de una transacción (a diferencia de `IORef`, que cualquiera puede tocar por afuera, slides pp. 54–55).
+- **`TVar a`** — variable transaccional. Solo se lee/escribe con `readTVar`/`writeTVar`, que devuelven `STM`, así que **solo** se pueden usar dentro de una transacción (a diferencia de `IORef`, que cualquiera puede tocar por afuera, slide 40).
 - **`STM a`** — una *receta* de transacción, que todavía no se ejecuta. Se puede combinar con otras recetas STM (`do`). **`atomically :: STM a -> IO a`** es el único puente a IO: la ejecuta atómicamente.
 - **`retry :: STM a`** — aborta la transacción (descarta el log, como un conflicto) pero **no** reintenta enseguida: duerme al thread hasta que otra transacción modifique alguna TVar del read set. Reemplaza al `while (!cond) wait()` de monitores, sin `signal`.
 - **`check :: Bool -> STM ()`** — `check b = if b then return () else retry`. La condición que le pasás es la que hace falta para *seguir*.
@@ -19,9 +19,9 @@ Con locks, la correctitud depende de que el programador elija qué locks tomar y
 
 ### Pseudocódigo que te pueden pedir
 
-**1) Transferir: locks vs STM (motivación de la teórica, pp. 4–8 y 62–63)**
+**1) Transferir: locks vs STM (motivación de la teórica, pp. 4–6 y 46–47)**
 ```
-// Con locks (Java, slide p. 5): transferir llama a métodos synchronized de dos objetos.
+// Con locks (Java, slide p. 4): transferir llama a métodos synchronized de dos objetos.
 // T1: a.transferir(b, 10)  -> tiene lock de a, pide lock de b
 // T2: b.transferir(a, 10)  -> tiene lock de b, pide lock de a     => DEADLOCK (espera circular)
 ```
@@ -47,7 +47,7 @@ transferir de en n = do       -- composición: dos recetas STM en una
 ```
 Las dos transferencias opuestas a la vez: ambas leen `a` y `b`, ambas escriben `a` y `b`. Commitea una; la otra, al validar, ve que `a` cambió → re-ejecuta con los valores nuevos. No hay espera circular porque nadie *retiene* nada mientras espera.
 
-**2) Esperar con `retry` (buffer de la teórica, p. 72) y el deadlock "lógico" del apunte**
+**2) Esperar con `retry` (buffer de la teórica, p. 54) y el deadlock "lógico" del apunte**
 ```haskell
 get :: TVar [a] -> STM a
 get b = do
@@ -96,7 +96,7 @@ filosofoMal izq der = forever $ do
 **R:** No (al menos no en el modelo de la materia). Es optimista: ejecuta sin bloquear, registrando lecturas (con el valor visto) y escrituras en un log local; las escrituras no tocan memoria. Al final valida que lo leído siga igual: si sí, impacta todo de una vez (punto de linealización); si no, descarta y re-ejecuta inmediatamente. Ejemplo del apunte: A y B hacen `incrementar` sobre 0; los dos leen 0; A commitea 1; B valida, ve que ya no es 0, re-ejecuta, lee 1, escribe 2. No se pierde ningún incremento.
 
 **P:** ¿Por qué no se puede hacer IO dentro de una transacción? ¿Es una convención o algo más?
-**R:** Porque una transacción puede ejecutarse varias veces (cada conflicto la re-ejecuta, cada `retry` la aborta) y el log solo sabe deshacer escrituras a TVars, no un `print` ni un misil lanzado. Si imprimieras adentro, el mensaje saldría una vez por intento, incluso en intentos que después se descartan. Además rompería el aislamiento: mostrarías un estado que quizá nunca se confirma. En Haskell no es convención: `print :: IO ()` no tipa en un `do` de `STM`, y `atomically` es la única puerta de STM a IO, no al revés. La teórica muestra por qué `atomic :: IO a -> IO a` no serviría: nada impide tocar una `IORef` por fuera de la transacción (pp. 54–55). Patrón correcto: calcular adentro, `return` del resultado, imprimir afuera.
+**R:** Porque una transacción puede ejecutarse varias veces (cada conflicto la re-ejecuta, cada `retry` la aborta) y el log solo sabe deshacer escrituras a TVars, no un `print` ni un misil lanzado. Si imprimieras adentro, el mensaje saldría una vez por intento, incluso en intentos que después se descartan. Además rompería el aislamiento: mostrarías un estado que quizá nunca se confirma. En Haskell no es convención: `print :: IO ()` no tipa en un `do` de `STM`, y `atomically` es la única puerta de STM a IO, no al revés. La teórica muestra por qué `atomic :: IO a -> IO a` no serviría: nada impide tocar una `IORef` por fuera de la transacción (p. 40). Patrón correcto: calcular adentro, `return` del resultado, imprimir afuera.
 
 **P:** ¿STM puede tener deadlock?
 **R:** Depende de qué llames deadlock. **Deadlock por locks (espera circular reteniendo recursos): no.** La transacción no retiene nada mientras corre ni mientras espera: un `retry` descarta el log y el thread duerme sin "tener" ninguna TVar. Por eso la slide dice "no introduce deadlocks" (p. 3) y el apunte "como no hay locks, no puede haber deadlock". **Pero sí puede haber un bloqueo permanente de todos (deadlock lógico/de condición)**: un conjunto de threads dormidos en `retry`, cada uno esperando un cambio que solo podría producir otro thread que también está dormido. Ejemplos concretos: (1) el de la carrera del apunte (avisar y esperar en la misma transacción: el aviso se descarta con el `retry`); (2) filósofos tomando cada tenedor en un `atomically` distinto (arriba): si implementás un lock *encima* de TVars y lo retenés entre transacciones, volvés a tener locks y vuelve la espera circular. STM elimina el deadlock que introduce el *mecanismo*, no el que introduce la *lógica* del programa.

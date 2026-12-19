@@ -1,5 +1,5 @@
 ## 1. Exclusión mutua y modelo de cómputo
-> Teórica: `teoricas/primer-parcial/01-Mutex.pdf` · slides clave: pp. 16–25 (orden parcial, entrelazado, no determinismo), 32–36 (atomicidad, independencia del tiempo), 41–45 (grafo de estados, pérdida de actualización), 46–58 (safety/liveness/fairness), 59–61 (definición y requisitos), 62–80 (Algoritmos I, II, III), 81–84 (Dekker, Peterson, Bakery), 85–89 (test-and-set, exchange, CAS, fetch-and-add), 90 (busy waiting)
+> Teórica: `teoricas/primer-parcial/01-Mutex.pdf` · slides clave: pp. 16–25 (orden parcial, entrelazado, no determinismo), 32–36 (atomicidad, independencia del tiempo), 41–45 (grafo de estados, pérdida de actualización), 46–57 (safety/liveness/fairness), 58–60 (definición y requisitos), 61–79 (Algoritmos I, II, III), 80–83 (Dekker, Peterson, Bakery), 84–88 (test-and-set, exchange, CAS, fetch-and-add), 89 (busy waiting)
 
 ### La idea, como la dirías en voz alta
 Un programa concurrente ejecuta un entrelazado arbitrario de las instrucciones atómicas de sus procesos. Nunca sabemos cuál va a tocar, y la correctitud no puede depender de tiempos ni de velocidades. Por eso `x := x + 1` en dos threads puede perder un incremento: se parte en leer, sumar y escribir, y el otro se puede meter en el medio. El problema de la exclusión mutua es construir, solo con lo que la máquina garantiza atómico, un pre-protocolo y un post-protocolo alrededor de la sección crítica. Tienen que asegurar que nunca hay dos procesos adentro (safety), que si varios quieren entrar alguno entra (sin deadlock) y que todo el que quiere entrar tarde o temprano entra (sin inanición). La gracia de la clase es que **sí se puede solo con read/write atómicos** (Dekker y Peterson para 2, Bakery para N). Pero es difícil: los intentos ingenuos fallan cada uno de una manera distinta, todo es espera activa, y por eso después aparecen operaciones atómicas más fuertes y semáforos.
@@ -15,8 +15,8 @@ Un programa concurrente ejecuta un entrelazado arbitrario de las instrucciones a
 - **Liveness**: "algo bueno pasa tarde o temprano". Se viola con una traza *infinita*.
 - **Fairness débil**: si una instrucción está continuamente habilitada, tarde o temprano se ejecuta. Sin esto, "q nunca corre" sería una ejecución válida y ninguna propiedad de liveness se podría probar (ejemplo `while(flag = false)` | `flag = true`).
 - **Sección crítica / exclusión mutua**: la SC es la parte que no se puede ejecutar a la vez que otra SC. Exclusión mutua es el problema de garantizar eso. Supuestos del esquema: la SC siempre termina, la sección no crítica puede no terminar, y no comparten variables con el protocolo.
-- **Los tres requisitos** (slide 61): (1) exclusión mutua (safety); (2) ausencia de deadlock: si varios intentan, alguno entra (progreso *global*); (3) ausencia de inanición: cualquiera que intenta, entra (progreso *individual*). (3) implica (2).
-- **Deadlock vs. livelock** (slide 75): en el Algoritmo II los dos giran para siempre en el `while`. El slide aclara que *técnicamente* es un **livelock**: los threads siguen ejecutando (espera activa) pero el sistema no avanza. En un deadlock "clásico" están todos bloqueados.
+- **Los tres requisitos** (slide 60): (1) exclusión mutua (safety); (2) ausencia de deadlock: si varios intentan, alguno entra (progreso *global*); (3) ausencia de inanición: cualquiera que intenta, entra (progreso *individual*). (3) implica (2).
+- **Deadlock vs. livelock** (slide 74): en el Algoritmo II los dos giran para siempre en el `while`. El slide aclara que *técnicamente* es un **livelock**: los threads siguen ejecutando (espera activa) pero el sistema no avanza. En un deadlock "clásico" están todos bloqueados.
 - **Busy waiting**: esperar evaluando una condición en un loop. Gasta CPU. Todas las soluciones de esta clase lo hacen, y es la motivación de los semáforos.
 
 ### Pseudocódigo que te pueden pedir
@@ -55,7 +55,7 @@ thread id
   numero[id] = 0
 ```
 
-**Ticket lock con fetch-and-add (slide 89)**
+**Ticket lock con fetch-and-add (slide 88)**
 ```
 shared ticket = 0, turno = 0
 thread id
@@ -81,7 +81,7 @@ thread id
 **R:** `flag[id] = true; while(flag[otro]);`. Ahora vale exclusión mutua: para entrar, cada uno escribió su flag *antes* de leer la del otro y la vio en false, así que no pueden estar los dos. Pero se rompe la **ausencia de deadlock**: p hace `flag[0] = true`, q hace `flag[1] = true`, y los dos giran para siempre. El slide lo llama técnicamente *livelock*, porque siguen ejecutando (espera activa) sin progreso.
 
 **P:** ¿Y con un turno estricto (Algoritmo III)?
-**R:** `while(turno != id); SC; turno = otro`. Cumple exclusión mutua y el slide dice que no hay deadlock. Falla la **inanición**: la alternancia es obligatoria. Si el thread 0 se queda para siempre en su sección no crítica (está permitido), el turno nunca vuelve al 1 y el 1 no entra más. Ojo con la simplificación de borrar las secciones no críticas: oculta justamente este problema (slide 79).
+**R:** `while(turno != id); SC; turno = otro`. Cumple exclusión mutua y el slide dice que no hay deadlock. Falla la **inanición**: la alternancia es obligatoria. Si el thread 0 se queda para siempre en su sección no crítica (está permitido), el turno nunca vuelve al 1 y el 1 no entra más. Ojo con la simplificación de borrar las secciones no críticas: oculta justamente este problema (slide 78).
 
 **P:** ¿Cómo arregla Peterson las dos cosas a la vez?
 **R:** Combina II y III. La bandera hace que solo espere si el otro *quiere*, y eso arregla III. El `turno = otro` desempata cuando los dos quieren, y eso arregla II. Por qué hay mutex: supongamos los dos adentro y sea p el último que escribió `turno`, así que `turno = q`. p pasó el while, entonces vio `flag[q] = false` (la otra opción, `turno == p`, es imposible). Pero q escribió `flag[q] = true` antes que su `turno = p`, que fue antes que la escritura de p, así que al momento del chequeo de p la bandera de q ya estaba en true. Absurdo. Sin inanición: si p espera y q sale y vuelve a intentar, q mismo pone `turno = p` y se queda esperando, así que q pasa a lo sumo una vez delante de p.
@@ -90,7 +90,7 @@ thread id
 **R:** Sí. Si los invertís se rompe el mutex. Traza: p `turno = 1`; q `turno = 0`; q `flag[1] = true`; q chequea `flag[0]` = false y entra; p `flag[0] = true`; p chequea `flag[1] && turno == 1`, pero `turno` es 0, así que entra. Los dos adentro. *(Contraejemplo propio, fuera de las slides.)*
 
 **P:** ¿Funciona con muchos procesos?
-**R:** Dekker y Peterson, tal cual, "sólo sirven para dos procesos" (slide 83). Para N la teórica da **Bakery**: cada uno saca número (`1 + max`) y entra el de número más chico, con empates resueltos por id. Funciona con read/write atómicos, pero los números **no están acotados** (crecen mientras haya contención continua) y hace falta un arreglo por proceso. *(Fuera de las slides: también se puede generalizar Peterson con el "filter lock" de N−1 niveles o con un torneo de Petersons en árbol. Hay una cota inferior: con solo read/write hacen falta al menos N variables compartidas para N procesos (Burns–Lynch). O sea que el costo en espacio crece con N y no se puede evitar.)*
+**R:** Dekker y Peterson, tal cual, "sólo sirven para dos procesos" (slide 82). Para N la teórica da **Bakery**: cada uno saca número (`1 + max`) y entra el de número más chico, con empates resueltos por id. Funciona con read/write atómicos, pero los números **no están acotados** (crecen mientras haya contención continua) y hace falta un arreglo por proceso. *(Fuera de las slides: también se puede generalizar Peterson con el "filter lock" de N−1 niveles o con un torneo de Petersons en árbol. Hay una cota inferior: con solo read/write hacen falta al menos N variables compartidas para N procesos (Burns–Lynch). O sea que el costo en espacio crece con N y no se puede evitar.)*
 
 **P:** En Bakery, ¿para qué está `entrando`? Si el `max` ya da números crecientes…
 **R:** Porque `numero[id] = 1 + max(...)` no es atómico. Sin `entrando`: i lee todos los números (todos 0) y calcula 1, pero todavía no escribe. j saca 1, recorre, ve `numero[i] = 0` y entra a la SC. Después i escribe 1, recorre, ve `numero[j] == numero[i]` con `i < j`, así que i tiene prioridad y también entra. `while(entrando[j])` obliga a esperar a que j termine de sacar número antes de compararse con él.
@@ -102,7 +102,7 @@ thread id
 **R:** Se vuelve trivial, porque "mirar y marcar" es un solo paso: test-and-set, exchange, compare-and-swap (`while(CAS(comp,false,true));` gira mientras el valor viejo era true) y fetch-and-add. Con TAS/CAS vale mutex y sin deadlock (alguno gana siempre), pero **no** garantizan ausencia de inanición: un proceso puede perder la carrera cada vez. Fetch-and-add en el *ticket lock* sí da orden FIFO: cada uno saca un ticket único y entra cuando `turno` llega a su número, así que no hay inanición. Además funciona para N sin cambiar nada.
 
 **P:** ¿Qué tienen de malo todas estas soluciones?
-**R:** **Busy waiting**: el que espera consume CPU girando en el while (slide 90). En un monoprocesador es peor: el que gira le roba tiempo justo al proceso que tiene que liberar. Lo deseable es *suspender* al proceso hasta que pueda entrar, y eso es lo que hacen los semáforos (bloqueo con cola en el SO). El spinlock solo conviene en multiprocesador con esperas cortas, porque evita el cambio de contexto.
+**R:** **Busy waiting**: el que espera consume CPU girando en el while (slide 89). En un monoprocesador es peor: el que gira le roba tiempo justo al proceso que tiene que liberar. Lo deseable es *suspender* al proceso hasta que pueda entrar, y eso es lo que hacen los semáforos (bloqueo con cola en el SO). El spinlock solo conviene en multiprocesador con esperas cortas, porque evita el cambio de contexto.
 
 **P:** ¿Peterson anda tal cual en un procesador moderno o en Java?
 **R:** *(Fuera de las slides.)* No necesariamente. Las slides asumen un modelo de entrelazado en el que lo que escribe uno lo ve el otro en orden (consistencia secuencial). Los CPUs reales y los compiladores reordenan, por ejemplo con store buffers: "escribo mi flag, leo la del otro" puede ejecutarse como "leo, después escribo", y vuelve el problema del Algoritmo I. Hacen falta barreras de memoria o variables `volatile`/atómicas.
@@ -130,7 +130,7 @@ thread id
 ---
 
 ## 2. Semáforos
-> Teórica: `teoricas/primer-parcial/02-Semaforos.pdf` · slides clave: pp. 9–24 (definición, representación, invariantes), 25–45 (semáforo binario y mutex para 2), 46–54 (N procesos, débil vs. fuerte), 56–59 (orden de ejecución / mergesort), 60–85 (productor/consumidor), 86–108 (filósofos), 109–114 (lectores/escritores), 115 (spinlock)
+> Teórica: `teoricas/primer-parcial/02-Semaforos.pdf` · slides clave: pp. 7–13 (definición, representación, invariantes), 14–20 (semáforo binario y mutex para 2), 21–25 (N procesos, débil vs. fuerte), 27–28 (orden de ejecución / mergesort), 29–45 (productor/consumidor), 46–55 (filósofos), 56–59 (lectores/escritores), 60 (spinlock)
 
 ### La idea, como la dirías en voz alta
 Un semáforo es un contador de "permisos" con una cola de procesos bloqueados. `wait` toma un permiso, y si no hay se duerme sin gastar CPU. `signal` devuelve un permiso, y si hay alguien dormido se lo pasa directamente. Con eso resolvés de manera uniforme dos cosas distintas. Una es la **exclusión mutua** (semáforo en 1: un único permiso que pasa de mano en mano). La otra es la **sincronización de orden** (semáforo en 0: "no sigas hasta que yo te avise"; un semáforo contador: "cuántos elementos o lugares hay"). Para razonar sobre la correctitud no se mira el código línea por línea: se usa el invariante `S.V = k + #signal − #wait` y se relaciona con lo que queremos contar (cuántos están en la SC, cuántos elementos hay en el buffer). Siguen siendo de bajo nivel: un `wait` de más, un `signal` de menos o un orden mal elegido y tenés deadlock o una carrera. Los problemas clásicos (productor/consumidor, filósofos, lectores/escritores) son el catálogo de esos errores y de sus patrones de solución.
@@ -148,7 +148,7 @@ Un semáforo es un contador de "permisos" con una cola de procesos bloqueados. `
 
 ### Pseudocódigo que te pueden pedir
 
-**Buffer acotado, múltiples productores y consumidores (slide 85)**
+**Buffer acotado, múltiples productores y consumidores (slide 45)**
 ```
 Dato[N] buffer; int inicio := 0, fin := 0
 Semáforo notFull  = Semaforo(N)          // lugares libres
@@ -168,7 +168,7 @@ while (true) {                          while (true) {
 }                                       }
 ```
 
-**Lectores/escritores con prioridad escritores (slides 113–114)**
+**Lectores/escritores con prioridad escritores (slides 58–59)**
 ```
 Semáforo escribir = SemáforoBinario(1)   // el recurso: 1 escritor, o el grupo de lectores
 Semáforo leer     = SemáforoBinario(1)   // la "puerta" de los lectores; la cierran los escritores
@@ -196,7 +196,7 @@ while (true) {                           while (true) {
   mutexL.signal()                          mutexE.signal()
 }                                        }
 ```
-Son **dos lightswitches cruzados**: los lectores, como grupo, toman `escribir`, y los escritores, como grupo, toman `leer`. Con prioridad *lectores* (slide 112) queda solo el primero: el lector hace `mutex.wait(); #lect++; if (#lect==1) escribir.wait(); mutex.signal(); leer; mutex.wait(); #lect--; if (#lect==0) escribir.signal(); mutex.signal()`, y el escritor `escribir.wait(); escribir; escribir.signal()`.
+Son **dos lightswitches cruzados**: los lectores, como grupo, toman `escribir`, y los escritores, como grupo, toman `leer`. Con prioridad *lectores* (slide 57) queda solo el primero: el lector hace `mutex.wait(); #lect++; if (#lect==1) escribir.wait(); mutex.signal(); leer; mutex.wait(); #lect--; if (#lect==0) escribir.signal(); mutex.signal()`, y el escritor `escribir.wait(); escribir; escribir.signal()`.
 
 **Para qué sirve cada semáforo en prioridad escritores, y qué se rompe si lo sacás**
 
@@ -222,7 +222,7 @@ Otros detalles de orden:
 **R:** Se usa el invariante `S.V = 1 + #signal − #wait`. Como cada proceso en la SC hizo un wait más que signals, `#CS = #wait − #signal`, y sumando queda `#CS + S.V = 1`. Como `S.V ≥ 0`, `#CS ≤ 1`. Sin deadlock: si todos los procesos estuvieran bloqueados en `wait`, sería `S.V = 0` y `#CS = 0`, y entonces `0 + 0 = 1`, absurdo.
 
 **P:** ¿Y es libre de inanición?
-**R:** Para **2 procesos sí**, incluso con semáforo débil: si p está bloqueado para siempre, `S.V = 0`, así que `#CS = 1` y q está adentro. q sale, hace `signal`, y como `L = {p}` despierta a p. Para **N ≥ 3 no**, con semáforo débil: `L` puede tener a q y a r, y `signal` puede despertar siempre a otro (traza del slide 50: p y r se turnan y q nunca entra). Se arregla con **semáforo fuerte** (FIFO): a lo sumo N−2 procesos delante, así que después de N−2 signals p está primero y entra en el siguiente.
+**R:** Para **2 procesos sí**, incluso con semáforo débil: si p está bloqueado para siempre, `S.V = 0`, así que `#CS = 1` y q está adentro. q sale, hace `signal`, y como `L = {p}` despierta a p. Para **N ≥ 3 no**, con semáforo débil: `L` puede tener a q y a r, y `signal` puede despertar siempre a otro (traza del slide 23: p y r se turnan y q nunca entra). Se arregla con **semáforo fuerte** (FIFO): a lo sumo N−2 procesos delante, así que después de N−2 signals p está primero y entra en el siguiente.
 
 **P:** Fijate que en `signal`, si hay bloqueados, V no se incrementa. ¿Por qué importa?
 **R:** Porque el permiso se *pasa directo* al despertado y nadie se lo puede robar en el medio. Si `signal` hiciera `V++` y el despertado tuviera que volver a competir, un proceso que llega justo podría tomar el permiso antes (barging), y ni siquiera el semáforo "fuerte" evitaría la inanición. *(La comparación con barging es fuera de las slides. Es la misma discusión que Hoare vs. Mesa en monitores.)*
@@ -231,7 +231,7 @@ Otros detalles de orden:
 **R:** `notEmpty` cuenta elementos. Si el par fuera atómico, el invariante sería `notEmpty.V = #buffer`. Como no lo es, vale el relajado `notEmpty.V ≤ #buffer`. El productor primero agrega y después avisa, y en el medio hay un elemento "no contado", lo cual es seguro (a lo sumo el consumidor espera un poco más). El consumidor primero hace `wait`, o sea que *reserva* el elemento antes de sacarlo: si pasó, el elemento existe. Si invertís el orden en el productor (signal antes de append), el consumidor podría hacer `take` sobre un buffer vacío.
 
 **P:** Buffer de tamaño N con un productor y un consumidor no lleva mutex. ¿Por qué con dos consumidores sí?
-**R:** Con uno de cada lado, el productor solo toca `inicio` y el consumidor solo `fin`, y los semáforos garantizan que nunca estén en el mismo casillero (uno está lleno y el otro vacío). Con dos consumidores, ambos pasan `notEmpty.wait()` (hay 2 elementos), los dos leen `buffer[fin]` antes de que alguno incremente `fin`, y los dos consumen A: B se pierde (slide 81). `mutexC` serializa el par "leer `buffer[fin]`, incrementar `fin`".
+**R:** Con uno de cada lado, el productor solo toca `inicio` y el consumidor solo `fin`, y los semáforos garantizan que nunca estén en el mismo casillero (uno está lleno y el otro vacío). Con dos consumidores, ambos pasan `notEmpty.wait()` (hay 2 elementos), los dos leen `buffer[fin]` antes de que alguno incremente `fin`, y los dos consumen A: B se pierde (slide 43). `mutexC` serializa el par "leer `buffer[fin]`, incrementar `fin`".
 
 **P:** ¿Por qué dos mutex (`mutexP`, `mutexC`) y no uno solo para todo?
 **R:** Porque productores y consumidores tocan variables distintas (`inicio` y `fin`) y casilleros distintos. No hay conflicto entre ellos, así que con un solo mutex perdés concurrencia sin ganar nada. Si usás uno solo, **el orden importa**: `mutex.wait(); notFull.wait()` puede dar deadlock. Un productor toma el mutex, el buffer está lleno y se bloquea en `notFull` con el mutex tomado; el consumidor necesita el mutex para sacar y no puede. Regla: primero el semáforo de condición o contador, después el mutex. *(El caso del mutex único es una variación fuera de las slides. Con `mutexP` separado, retenerlo mientras esperás `notFull` solo frena a los otros productores, que igual no podrían avanzar.)*
@@ -255,10 +255,10 @@ Otros detalles de orden:
 **R:** Sí, la simétrica: con escritores llegando continuamente, `#esc > 0` siempre y `leer` nunca se abre, así que los **lectores sufren inanición**. No hay deadlock. Para no favorecer a nadie se agrega un molinete (*turnstile*) fuerte que todos atraviesan y que el escritor retiene mientras espera *(de la práctica, Guía 2 ej. 11–12; no está en las slides)*.
 
 **P:** ¿Un semáforo con espera activa es un semáforo?
-**R:** Cumple la misma interfaz y la misma safety (si el chequeo y el decremento son atómicos juntos), pero es un **spinlock**: sin cola, no hay orden y es como un semáforo débil, y gasta CPU. Conviene en multiprocesador con esperas cortas, porque te ahorrás el cambio de contexto (slide 115).
+**R:** Cumple la misma interfaz y la misma safety (si el chequeo y el decremento son atómicos juntos), pero es un **spinlock**: sin cola, no hay orden y es como un semáforo débil, y gasta CPU. Conviene en multiprocesador con esperas cortas, porque te ahorrás el cambio de contexto (slide 60).
 
 ### Variaciones de problemas de la cursada
-- **Orden de ejecución / mergesort (slide 59; Guía 2 ej. 1–5):** un semáforo en 0 por cada arco de precedencia (`S1`, `S2`, y merge hace `S1.wait(); S2.wait()`). Variación: si en vez de 2 sorts hay K, un único semáforo contador en 0, cada sort hace `signal` y merge hace K `wait`. Para alternancia estricta ABAB: dos semáforos cruzados con valores iniciales 1/0 (split binario).
+- **Orden de ejecución / mergesort (slide 28; Guía 2 ej. 1–5):** un semáforo en 0 por cada arco de precedencia (`S1`, `S2`, y merge hace `S1.wait(); S2.wait()`). Variación: si en vez de 2 sorts hay K, un único semáforo contador en 0, cada sort hace `signal` y merge hace K `wait`. Para alternancia estricta ABAB: dos semáforos cruzados con valores iniciales 1/0 (split binario).
 - **Rendezvous / barrera (práctica, labo):** rendezvous de 2: `aLlego.signal(); bLlego.wait()` y lo simétrico (si los dos hacen wait primero, deadlock). Barrera de N reutilizable: contador con mutex más dos molinetes, porque con uno solo un thread rápido puede dar la vuelta y robarse un permiso de la ronda anterior.
 - **Puente de una vía / baño (Guía 2 ej. 11–12):** es lectores/escritores *simétrico*, con un lightswitch por sentido sobre el mismo recurso. Sin molinete, un sentido puede monopolizar el puente (inanición del otro). Con molinete fuerte retenido por el primero del otro sentido se alternan. Variación "a lo sumo K autos": se agrega un semáforo contador `Semaforo(K)`.
 - **Gimnasio, discos y aparatos (Guía 2 ej. 7):** tomar k unidades de a una sin un mutex alrededor da deadlock (dos clientes con pedidos a medias). Se arregla con un mutex para "juntar los k" y un orden global aparato → discos. Devolver *no* debe pedir ese mutex, o hay deadlock.
